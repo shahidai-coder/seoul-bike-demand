@@ -114,9 +114,9 @@ MAE/RMSE in bikes/hour. Baselines are untuned and evaluated identically. Test sc
 
 ## 8. Web app
 
-Built with Streamlit and Plotly, in a light theme using the Seoul bike system's green. Headings are set in Bricolage Grotesque and body text in Public Sans; both fonts are self-hosted in `app/static/fonts` (SIL Open Font License), so they load the same everywhere.
+Built with Streamlit and Plotly, in a dark theme ("Seoul at night by the Han river") with the bike system's green as the accent. Headings are set in Bricolage Grotesque and body text in Public Sans; both fonts are self-hosted in `app/static/fonts` (SIL Open Font License), so they load the same everywhere.
 
-- **Overview**: the results in plain numbers, the hour-by-month demand pattern, and the six steps from input to forecast.
+- **Overview**: the results in plain numbers; the daily rhythm on weekdays and weekends; how rain, snow, holidays and temperature change demand (computed live from the training data); the busiest hour of the year; the hour-by-month pattern; four forecasts made live by the model; and the six steps from input to forecast.
 - **Forecast**: pick a date, hour and weather (or start from one of four examples) and the forecast updates as you go. It says how busy that hour is compared with a usual day, shows the whole day, and warns when an input is outside the training data or the month was never seen.
 - **What if**: move one input across its whole range and watch the forecast respond, or compare two days side by side.
 - **How well it works**: cross-validation and the final test kept visibly separate, every model side by side, the test period hour by hour, and the October to November weakness stated openly.
