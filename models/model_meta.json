@@ -1,0 +1,208 @@
+{
+  "model_name": "hist_gradient_boosting",
+  "best_params": {
+    "l2_regularization": 0.965255307264138,
+    "learning_rate": 0.07882485664694612,
+    "max_iter": 240,
+    "max_leaf_nodes": 43,
+    "min_samples_leaf": 24
+  },
+  "sklearn_version": "1.9.1",
+  "split": {
+    "train_start": "2017-12-01",
+    "train_end": "2018-09-11",
+    "test_start": "2018-09-12",
+    "test_end": "2018-11-30",
+    "n_train": 6792,
+    "n_test": 1673,
+    "cv_folds": [
+      {
+        "train_start": "2017-12-01",
+        "train_end": "2018-01-17",
+        "val_start": "2018-01-17",
+        "val_end": "2018-03-05",
+        "n_train": 1132,
+        "n_val": 1132
+      },
+      {
+        "train_start": "2017-12-01",
+        "train_end": "2018-03-05",
+        "val_start": "2018-03-05",
+        "val_end": "2018-04-22",
+        "n_train": 2264,
+        "n_val": 1132
+      },
+      {
+        "train_start": "2017-12-01",
+        "train_end": "2018-04-22",
+        "val_start": "2018-04-22",
+        "val_end": "2018-06-09",
+        "n_train": 3396,
+        "n_val": 1132
+      },
+      {
+        "train_start": "2017-12-01",
+        "train_end": "2018-06-09",
+        "val_start": "2018-06-09",
+        "val_end": "2018-07-26",
+        "n_train": 4528,
+        "n_val": 1132
+      },
+      {
+        "train_start": "2017-12-01",
+        "train_end": "2018-07-26",
+        "val_start": "2018-07-26",
+        "val_end": "2018-09-11",
+        "n_train": 5660,
+        "n_val": 1132
+      }
+    ]
+  },
+  "cv": {
+    "mae": 243.8466953839384,
+    "mae_std": 118.65531964473143,
+    "rmse": 353.2079352732197
+  },
+  "test": {
+    "mae": 280.1645728417949,
+    "rmse": 366.8049747906296,
+    "r2": 0.6187995768493149
+  },
+  "baselines_test": {
+    "dummy_mean": {
+      "mae": 486.45685538064896,
+      "rmse": 626.4934360624428,
+      "r2": -0.11202868477918337
+    },
+    "naive_hour_mean": {
+      "mae": 336.99964094039825,
+      "rmse": 459.23229624909646,
+      "r2": 0.40248641254344797
+    }
+  },
+  "improvement_vs_naive_pct": 16.865023339492286,
+  "rows_modelled": 8465,
+  "feature_stats_train": {
+    "hour": {
+      "min": 0.0,
+      "max": 23.0,
+      "median": 11.5
+    },
+    "temperature": {
+      "min": -17.8,
+      "max": 39.4,
+      "median": 14.8
+    },
+    "humidity": {
+      "min": 0.0,
+      "max": 98.0,
+      "median": 57.0
+    },
+    "wind_speed": {
+      "min": 0.0,
+      "max": 7.4,
+      "median": 1.6
+    },
+    "visibility": {
+      "min": 27.0,
+      "max": 2000.0,
+      "median": 1651.5
+    },
+    "dew_point_temperature": {
+      "min": -30.6,
+      "max": 27.2,
+      "median": 5.9
+    },
+    "solar_radiation": {
+      "min": 0.0,
+      "max": 3.52,
+      "median": 0.02
+    },
+    "rainfall": {
+      "min": 0.0,
+      "max": 35.0,
+      "median": 0.0
+    },
+    "snowfall": {
+      "min": 0.0,
+      "max": 5.1,
+      "median": 0.0
+    }
+  },
+  "holiday_values": [
+    "Holiday",
+    "No Holiday"
+  ],
+  "train_months": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    12
+  ],
+  "target_max_train": 3556.0,
+  "demand_level_thresholds": {
+    "q25": 195.0,
+    "q50": 447.0,
+    "q75": 1030.25
+  },
+  "typical_by_hour": {
+    "weekday": [
+      488.3,
+      378.8,
+      262.3,
+      174.0,
+      116.9,
+      148.8,
+      341.1,
+      739.1,
+      1227.4,
+      689.6,
+      506.3,
+      577.4,
+      659.0,
+      655.2,
+      661.7,
+      722.5,
+      832.1,
+      1091.6,
+      1621.4,
+      1247.7,
+      1100.6,
+      1073.8,
+      964.4,
+      682.8
+    ],
+    "weekend": [
+      645.1,
+      523.7,
+      396.8,
+      273.2,
+      168.9,
+      126.0,
+      163.9,
+      248.4,
+      403.1,
+      482.8,
+      515.3,
+      592.1,
+      720.2,
+      821.0,
+      866.9,
+      949.1,
+      1024.6,
+      1097.0,
+      1088.6,
+      1035.8,
+      997.5,
+      949.7,
+      829.5,
+      641.0
+    ]
+  }
+}
