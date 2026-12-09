@@ -1,12 +1,12 @@
-# 🚲 Hourly Bike-Rental Demand Forecasting — Seoul Bike Sharing System
+# Forecasting hourly bike rentals in Seoul
 
-An end-to-end **scikit-learn Pipeline** (preprocessing + model) with **cross-validated hyperparameter search**, evaluated once on a **held-out test set**, served through an interactive Streamlit web app.
+How many of Seoul's public bikes will be rented in a given hour? This project answers that with a scikit-learn pipeline that takes the date, the hour and the weather, tunes itself with time-aware cross-validation, and is tested once on three months it never saw. A small web app lets you try it.
 
 - **Live app:** https://seoul-bike-demand.streamlit.app
 - **GitHub:** https://github.com/shahidai-coder/seoul-bike-demand
 - **Author:** Shahid Ali
 
-> Free Streamlit apps go to sleep after a period of inactivity. Open the link a few minutes before a demo so it has time to wake up.
+> Free Streamlit apps fall asleep when nobody visits. If the page shows a wake-up button, press it and give it a minute.
 
 ![Home page](results/figures/app_home.png)
 
@@ -80,7 +80,7 @@ The 80% cut point is snapped to midnight so no day is split. Inside training, `T
 
 | Model | Type | CV MAE ± std | CV RMSE | Train MAE | CV−train gap | Fit time (s) | Test MAE | Test RMSE | Test R² |
 |---|---|---|---|---|---|---|---|---|---|
-| **HistGradientBoosting** ✅ | tuned | 243.8 ± 118.7 | 353.2 | 30.6 | 213.3 | 0.55 | **280.2** | **366.8** | **0.619** |
+| **HistGradientBoosting** (selected) | tuned | 243.8 ± 118.7 | 353.2 | 30.6 | 213.3 | 0.55 | **280.2** | **366.8** | **0.619** |
 | Random Forest | tuned | 244.1 ± 115.2 | 350.6 | 40.5 | 203.6 | 5.09 | 295.1 | 406.7 | 0.531 |
 | Ridge | tuned | 408.4 ± 182.1 | 562.3 | 160.3 | 248.0 | 0.03 | 521.8 | 680.5 | −0.312 |
 | Naive hour-of-day mean | baseline | 459.6 ± 225.3 | 592.1 | 233.1 | 226.5 | 0.00 | 337.0 | 459.2 | 0.402 |
@@ -114,11 +114,18 @@ MAE/RMSE in bikes/hour. Baselines are untuned and evaluated identically. Test sc
 
 ## 8. Web app
 
-Streamlit + Plotly, six pages: **Home** (KPIs, hour × month heatmap, pipeline flow) · **Live Predictor** (instant predictions, weather presets, demand gauge vs typical demand, Low/Moderate/High/Very High badge from training quartiles 195 / 447 / 1,030, extrapolation and unseen-month warnings, 24-hour curve) · **What-If Lab** (sweep one input across its training range; scenario A vs B) · **Model Report** (CV vs test panels, interactive test series, residuals, importance, hyperparameters) · **How It Works** (traps, animated TimeSeriesSplit, leakage, log transform) · **About**.
+Built with Streamlit and Plotly, in a light theme using the Seoul bike system's green. Headings are set in Bricolage Grotesque and body text in Public Sans; both fonts are self-hosted in `app/static/fonts` (SIL Open Font License), so they load the same everywhere.
 
-The app loads `models/best_pipeline.joblib` and passes **raw** DataFrames with the training column names — there is no preprocessing code in the app. Its only input helper derives dew point from temperature and humidity (Magnus formula) so slider combinations stay physically consistent; this fills an *input*, it is not a feature transformation.
+- **Overview**: the results in plain numbers, the hour-by-month demand pattern, and the six steps from input to forecast.
+- **Forecast**: pick a date, hour and weather (or start from one of four examples) and the forecast updates as you go. It says how busy that hour is compared with a usual day, shows the whole day, and warns when an input is outside the training data or the month was never seen.
+- **What if**: move one input across its whole range and watch the forecast respond, or compare two days side by side.
+- **How well it works**: cross-validation and the final test kept visibly separate, every model side by side, the test period hour by hour, and the October to November weakness stated openly.
+- **How it works**: the seven data problems, an animation of the time-series cross-validation, and why the pipeline keeps the test data clean.
+- **About**: data source, licence and limitations.
 
-| ![Predictor](results/figures/app_predictor.png) | ![Report](results/figures/app_report.png) |
+The app loads `models/best_pipeline.joblib` and passes it **raw** inputs with the training column names, so there is no copy of the preprocessing in the app. Its one helper works out dew point from temperature and humidity so slider combinations stay physically sensible; that fills in an input, it doesn't transform features.
+
+| ![Forecast page](results/figures/app_predictor.png) | ![Results page](results/figures/app_report.png) |
 |---|---|
 
 ## 9. Run locally
@@ -150,7 +157,8 @@ src/                       config, cleaning, features, pipeline, train, evaluate
 models/                    best_pipeline.joblib (0.5 MB), model_meta.json
 results/                   cv_results_*.csv, model_comparison.csv, metrics.json, test_predictions.csv,
                            importance.csv, residuals_by_hour.csv, mae_by_month.csv, figures/
-app/                       streamlit_app.py, views/, components.py, charts.py, utils.py, assets/style.css
+app/                       streamlit_app.py, views/, components.py, charts.py, utils.py,
+                           assets/style.css, static/fonts/
 tests/test_pipeline.py
 ```
 

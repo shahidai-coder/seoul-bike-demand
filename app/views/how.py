@@ -3,8 +3,32 @@ import json
 import pandas as pd
 import streamlit as st
 
-from app import charts, components as ui, utils
+from app import charts, components as ui
 from src.config import RESULTS_DIR
+
+TRAPS = [
+    ("The listed target is wrong",
+     "The dataset's own metadata names <i>Functioning Day</i> as the thing to predict. The real target is "
+     "<i>Rented Bike Count</i>, so I read the raw file and set it myself."),
+    ("The file isn't UTF-8",
+     "The header's degree sign is stored as a single Latin-1 byte, which breaks the default reader. Reading it "
+     "as Latin-1 fixes that, and the columns are renamed to plain snake_case."),
+    ("Dates are day first",
+     "01/12/2017 means 1 December. The dates are parsed with an explicit day/month/year format, and the range "
+     "was checked: 1 Dec 2017 to 30 Nov 2018."),
+    ("Some hours are outages",
+     "On 295 hours the system was switched off and every one of them shows zero rentals. That's not low "
+     "demand, so those hours are removed before training."),
+    ("Neighbouring hours are near copies",
+     "Rentals at 8:00 and 9:00 are 90% correlated. Shuffling the data would let the model peek, so the split "
+     "follows the calendar and nothing is shuffled."),
+    ("No looking at last hour's rentals",
+     "Forecasting 9:00 tomorrow from the 8:00 count would need a number that doesn't exist yet. So the model "
+     "only uses what you can know in advance: the date, the hour, the weather forecast and holidays."),
+    ("Some columns repeat each other",
+     "Dew point is mostly temperature plus humidity (correlation 0.91), and season follows from month. Season "
+     "is dropped; dew point stays, since it does no harm to tree models."),
+]
 
 
 def _fold_info():
@@ -17,71 +41,57 @@ def _fold_info():
 
 
 def render():
-    st.markdown("## 🧠 How It Works")
+    st.markdown("# How it works")
+    st.markdown("The decisions behind the model, in plain language. Technical detail is tucked into the "
+                "expandable sections.")
 
-    st.markdown("### 1 · Seven data traps, and what was done about each")
-    traps = [
-        ("Wrong target in UCI metadata", "<code>ucimlrepo</code> labels <i>Functioning Day</i> as the target. The real target "
-         "is <i>Rented Bike Count</i>, so the raw CSV is loaded directly and the target set explicitly."),
-        ("File encoding", "The header contains a Latin-1 degree sign (byte 0xB0) that crashes UTF-8 reading. "
-         "Read with <code>encoding='latin-1'</code>, columns renamed to snake_case."),
-        ("Day-first dates", "Dates look like 01/12/2017 = 1 December. Parsed with an explicit <code>%d/%m/%Y</code> "
-         "format; verified range 2017-12-01 → 2018-11-30."),
-        ("Non-functioning hours", "295 hours when the system was down all have 0 rentals. They describe "
-         "outages, not demand, so they are dropped before modelling."),
-        ("Time-series leakage", "Neighbouring hours are near-duplicates (lag-1 autocorrelation 0.90). "
-         "The split is chronological, never shuffled, and CV uses TimeSeriesSplit."),
-        ("No lag features", "Last hour's rentals are not used: a user planning ahead doesn't know them. Every "
-         "input is knowable in advance — date, hour, forecast weather, holiday."),
-        ("Collinearity", "Dew point ≈ f(temperature, humidity), r = 0.91 with temperature — it matters for "
-         "Ridge coefficients, not for trees. Seasons is a function of month, so only month is kept."),
-    ]
-    c = st.columns(2)
-    for i, (t, d) in enumerate(traps):
-        with c[i % 2]:
-            st.markdown(f'<div class="card" style="margin-bottom:.8rem"><div class="panel-title">{i + 1}. {t}'
-                        f'</div><div style="color:#B9C3D9;font-size:.92rem">{d}</div></div>',
-                        unsafe_allow_html=True)
+    st.markdown("## Seven problems in the data")
+    cells = "".join(f'<div class="trap"><div class="h">{i + 1}. {h}</div><div class="b">{b}</div></div>'
+                    for i, (h, b) in enumerate(TRAPS))
+    st.markdown(f'<div class="traps">{cells}</div>', unsafe_allow_html=True)
 
-    st.markdown("### 2 · Why a chronological split and TimeSeriesSplit")
+    st.markdown("## Testing on the future, not the past")
     folds, sp = _fold_info()
-    st.plotly_chart(charts.cv_folds_animation(folds), width="stretch")
     st.markdown(
-        "A random split would put 08:00 in the test set and 07:00 and 09:00 in training — the model would "
-        "look excellent by copying neighbours. Instead the **last ~20% of the year is held out** "
-        f"({sp['test_start']} → {sp['test_end']}). Inside training, **TimeSeriesSplit** grows the training "
-        "window forward and always validates on the *next* block, so every validation score is a genuine "
-        "forecast of the future.")
-    ui.warn("Honest limitation: with one year of data, the autumn test months have no earlier autumn in "
-            "training. Temperature and solar radiation carry some of the seasonal signal, but not all of it.")
+        "If you shuffle hourly data before splitting it, the test set ends up full of hours whose neighbours "
+        "the model already studied, and the score looks far better than it really is. So the last fifth of the "
+        f"year ({pd.Timestamp(sp['test_start']).day} {pd.Timestamp(sp['test_start']):%B} onwards) was locked away until the very end.")
+    st.markdown("Inside the training year, the model was tuned in five rounds. Each round learns from "
+                "everything up to a date (green) and is checked on the weeks right after it (blue). Press play "
+                "to watch the window grow.")
+    st.plotly_chart(charts.cv_folds_animation(folds), width="stretch", theme=None)
+    ui.note("The catch: with only one year of data, the autumn test months have no earlier autumn to learn "
+            "from. Temperature and sunshine carry some of the season, but not all of it.")
 
-    st.markdown("### 3 · Why the pipeline prevents leakage")
+    st.markdown("## Keeping the test data clean")
     st.markdown(
-        "Everything that is *learned* from data — imputer medians, scaler means and stds, one-hot categories, "
-        "and the model — lives inside **one scikit-learn Pipeline**. During cross-validation that pipeline is "
-        "cloned and fitted on each **training fold only**, so validation rows never influence the scaler. "
-        "The app loads the same fitted object and sends raw inputs, so there is no second copy of the "
-        "preprocessing that could drift.")
-    with st.expander("Pipeline structure (technical)"):
+        "Anything the model learns from data, such as the average used to scale temperature or the list of hours "
+        "to encode, lives inside one scikit-learn pipeline. During tuning, that pipeline is rebuilt from scratch "
+        "on each round's training part, so the checking weeks never influence it. The app loads the same saved "
+        "pipeline and gives it your raw inputs, so there is no second copy of the preprocessing to drift out of "
+        "step.")
+    with st.expander("The pipeline in code"):
         st.code("""TransformedTargetRegressor(func=log1p, inverse_func=expm1,
   regressor=Pipeline([
-    ("features", FunctionTransformer(add_time_features)),   # month sin/cos, day_of_week, is_weekend
+    ("features", FunctionTransformer(add_time_features)),  # month sin/cos, day_of_week, is_weekend
     ("prep", ColumnTransformer([
-        ("num", [SimpleImputer(median), StandardScaler()],   weather + month_sin/cos + is_weekend),
+        ("num", [SimpleImputer(median), StandardScaler()],  weather + month_sin/cos + is_weekend),
         ("cat", [SimpleImputer(most_frequent), OneHotEncoder(handle_unknown="ignore")],
-                                                            hour, day_of_week, holiday)])),
+                                                           hour, day_of_week, holiday)])),
     ("model", HistGradientBoostingRegressor(...))]))""", language="python")
-        st.markdown("- **Imputers**: the data has no missing values, so in training they do nothing. They are "
-                    "defensive, for app inputs.\n"
-                    "- **Hour one-hot**: weekday demand has two peaks; a single sin/cos wave can't represent "
-                    "that for a linear model. All 24 hours appear in training.\n"
-                    "- **Month cyclical**: Oct/Nov never occur in training; one-hot would make them all-zero "
-                    "columns, while sin/cos places November next to December.")
+        st.markdown(
+            "- **Imputers.** The data has no missing values, so they change nothing during training. They are "
+            "there so a gap in the app's input is filled instead of crashing.\n"
+            "- **Hour as categories.** Weekdays have two rush hours. A single smooth sine wave can only describe "
+            "one peak, so each hour gets its own column.\n"
+            "- **Month as a circle.** October and November never appear in training. As categories they would "
+            "become blank rows; on a circle, November sits next to December, which the model has seen.")
 
-    st.markdown("### 4 · Why a log-transformed target")
-    st.markdown("Rentals are right-skewed (skew 1.14) and errors grow with demand: being 200 bikes off at "
-                "3,000 is fine, at 100 it isn't. The model learns `log1p(count)`; predictions are converted "
-                "back with `expm1`. **All reported errors are in real bikes/hour.**")
-    with st.expander("Why MAE as the selection metric?"):
-        st.markdown("MAE is in bikes/hour and easy to interpret (\"off by ~280 bikes per hour on average\"). "
-                    "RMSE is also reported; it punishes the big misses at peak hours more.")
+    st.markdown("## Why predict on a log scale")
+    st.markdown(
+        "Most hours are fairly quiet and a few are very busy, and the size of the errors grows with demand. "
+        "Being 200 bikes off at 3,000 is fine; at 100 it isn't. So the model learns the logarithm of the count and "
+        "converts back afterwards. Every error on this site is in real bikes per hour.")
+    with st.expander("Why average error (MAE) picks the model"):
+        st.markdown("It reads directly as \"off by this many bikes an hour, on average\", which is easy to judge. "
+                    "Root mean squared error is shown too; it punishes the occasional big miss at rush hour more.")

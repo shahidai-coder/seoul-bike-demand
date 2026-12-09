@@ -56,13 +56,13 @@ def init_state(meta: dict):
     if st.session_state.get("_init"):
         return
     stats = meta["feature_stats_train"]
-    p = utils.PRESETS["🍂 Mild autumn afternoon"]
+    p = utils.PRESETS["Warm September afternoon"]
     st.session_state["in_date"], st.session_state["in_hour"] = p["date"], p["hour"]
     for f in INPUT_FIELDS:
         st.session_state[f"in_{f}"] = float(p.get(f, stats[f]["median"]))
     st.session_state["in_holiday"] = False
     st.session_state["in_auto_dew"] = True
-    for tag, name in [("A", "☀️ Sunny summer evening"), ("B", "🌧️ Rainy commute")]:
+    for tag, name in [("A", "Sunny summer evening"), ("B", "Rainy morning commute")]:
         p = utils.PRESETS[name]
         for k in ["date", "hour", "temperature", "humidity", "rainfall", "solar_radiation", "holiday"]:
             st.session_state[f"{tag}_{k}"] = p[k]
@@ -79,7 +79,7 @@ def apply_preset(name: str):
             st.session_state[f"in_{f}"] = float(p[f])
     st.session_state["in_holiday"] = p["holiday"]
     st.session_state["in_auto_dew"] = True
-    st.toast(f"Loaded preset: {name}", icon="✅")
+    st.toast(f"Loaded the example: {name}")
 
 
 def current_inputs() -> dict:
@@ -98,7 +98,7 @@ def month_warning(meta: dict, date) -> str | None:
         return None
     tp = utils.get_csv("test_predictions.csv", parse_dates=["datetime"])
     bias = tp[tp.datetime.dt.month == m].residual.mean()
-    extra = (f" On the held-out test set the model <b>under-predicted {MONTH_NAMES[m - 1]} by "
-             f"{bias:,.0f} bikes/hour on average</b>." if pd.notna(bias) and bias > 0 else "")
-    return (f"{MONTH_NAMES[m - 1]} never appears in the training data (training covers Dec 2017 – Sep 2018)."
-            f"{extra} Treat this prediction as a likely under-estimate.")
+    name = dt.date(2000, m, 1).strftime("%B")
+    extra = (f" On real {name} data held back for testing, it came in <b>{bias:,.0f} bikes an hour too low</b> "
+             "on average." if pd.notna(bias) and bias > 0 else "")
+    return (f"The model never saw {name} during training.{extra} Read this forecast as a likely underestimate.")

@@ -136,9 +136,9 @@ def main():
 
     # ---------------- static figures for the README
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-    teal, amber = "#00A896", "#F4A261"
+    teal, amber = "#0B7A53", "#C98300"  # app palette: Seoul bike green, amber
     fig, ax = plt.subplots(figsize=(12, 3.5))
-    ax.plot(out.datetime, out.actual, lw=.7, color="#555", label="actual")
+    ax.plot(out.datetime, out.actual, lw=.7, color="#2C64A6", label="actual")
     ax.plot(out.datetime, out.predicted, lw=.7, color=teal, label="predicted")
     ax.set_title(f"Test period: actual vs predicted ({best_name}, MAE {best_test['mae']:.0f})")
     ax.legend(); fig.tight_layout(); fig.savefig(FIGURES_DIR / "test_actual_vs_pred.png", dpi=120); plt.close(fig)
@@ -152,7 +152,7 @@ def main():
 
     fig, ax = plt.subplots(figsize=(7, 3.5))
     c = comp.sort_values("cv_mae_mean", ascending=False)
-    ax.barh(c.model, c.cv_mae_mean, xerr=c.cv_mae_std, color=[teal if s else "#9aa" for s in c.selected])
+    ax.barh(c.model, c.cv_mae_mean, xerr=c.cv_mae_std, color=[teal if s else "#B5C3BB" for s in c.selected])
     ax.set_xlabel("CV MAE (bikes/hour) ± std"); fig.tight_layout()
     fig.savefig(FIGURES_DIR / "model_comparison.png", dpi=120); plt.close(fig)
 

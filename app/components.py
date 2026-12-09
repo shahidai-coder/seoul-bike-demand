@@ -1,4 +1,4 @@
-"""Small styled building blocks (HTML cards, badges, CSS injection)."""
+"""Small styled building blocks (HTML snippets and CSS injection)."""
 from __future__ import annotations
 
 import html
@@ -14,49 +14,46 @@ def inject_css():
         st.markdown(f"<style>{CSS_PATH.read_text()}</style>", unsafe_allow_html=True)
 
 
-def kpi_card(label: str, value: str, sub: str = "", delay: int = 1):
-    st.markdown(
-        f'<div class="card d{delay}"><div class="kpi-label">{html.escape(label)}</div>'
-        f'<div class="kpi-value">{value}</div><div class="kpi-sub">{html.escape(sub)}</div></div>',
-        unsafe_allow_html=True)
+def lead(title: str, text: str, links: list[tuple[str, str]]):
+    a = "".join(f'<a href="{u}" target="_blank" rel="noopener">{html.escape(t)}</a>' for t, u in links)
+    st.markdown(f'<div class="lead"><h1>{html.escape(title)}</h1><p>{html.escape(text)}</p>'
+                f'<div class="links">{a}</div></div>', unsafe_allow_html=True)
 
 
-def warn(msg: str):
-    st.markdown(f'<div class="warn-card">⚠️ {msg}</div>', unsafe_allow_html=True)
+def figures(items: list[tuple[str, str]]):
+    """A row of headline numbers, each with a plain-language explanation."""
+    cells = "".join(f'<div class="fig"><div class="n">{n}</div><div class="t">{html.escape(t)}</div></div>'
+                    for n, t in items)
+    st.markdown(f'<div class="figures">{cells}</div>', unsafe_allow_html=True)
 
 
-def info(msg: str):
-    st.markdown(f'<div class="info-card">{msg}</div>', unsafe_allow_html=True)
+def note(msg: str):
+    """Amber note for caveats and warnings. `msg` may contain simple HTML."""
+    st.markdown(f'<div class="note">{msg}</div>', unsafe_allow_html=True)
 
 
-def panel_title(text: str, tag: str | None = None, kind: str = "cv"):
-    t = f'<span class="panel-tag tag-{kind}">{html.escape(tag)}</span>' if tag else ""
-    st.markdown(f'<div class="panel-title">{html.escape(text)}{t}</div>', unsafe_allow_html=True)
+def aside(msg: str):
+    st.markdown(f'<div class="aside">{msg}</div>', unsafe_allow_html=True)
+
+
+def panel_title(title: str, sub: str = ""):
+    s = f'<div class="panel-sub">{html.escape(sub)}</div>' if sub else ""
+    st.markdown(f'<div class="panel-title">{html.escape(title)}</div>{s}', unsafe_allow_html=True)
 
 
 def chips(params: dict):
     def fmt(v):
-        return f"{v:.4g}" if isinstance(v, float) else str(v)
-    st.markdown("".join(f'<span class="chip">{html.escape(k)} = <b>{html.escape(fmt(v))}</b></span>'
+        return f"{v:.3g}" if isinstance(v, float) else str(v)
+    st.markdown("".join(f'<span class="chip">{html.escape(k)} <b>{html.escape(fmt(v))}</b></span>'
                         for k, v in params.items()), unsafe_allow_html=True)
 
 
-def hero(title: str, pitch: str, links: list[tuple[str, str]]):
-    badges = "".join(f'<a class="badge-link" href="{u}" target="_blank">{html.escape(t)}</a>' for t, u in links)
-    st.markdown(f'<div class="hero"><h1>{html.escape(title)}</h1><p>{html.escape(pitch)}</p>{badges}</div>',
-                unsafe_allow_html=True)
-
-
 def pipeline_flow(model_label: str):
-    steps = [("Raw input", "date, hour, weather, holiday"),
-             ("Time features", "month sin/cos, weekday, weekend"),
-             ("Scale / encode", "median-impute + scale · one-hot"),
+    steps = [("Your inputs", "date, hour, weather, holiday"),
+             ("Calendar features", "month, weekday, weekend"),
+             ("Scale and encode", "fill gaps, scale numbers, one-hot categories"),
              ("Model", model_label),
-             ("log-inverse", "expm1(log1p prediction)"),
-             ("Prediction", "bikes / hour, clipped ≥ 0")]
-    parts = []
-    for i, (t, d) in enumerate(steps):
-        parts.append(f'<div class="flow-step"><div class="t">{t}</div><div class="d">{d}</div></div>')
-        if i < len(steps) - 1:
-            parts.append('<div class="flow-arrow">→</div>')
-    st.markdown(f'<div class="flow">{"".join(parts)}</div>', unsafe_allow_html=True)
+             ("Undo the log", "back from log scale to bikes"),
+             ("Forecast", "bikes per hour, never below zero")]
+    items = "".join(f'<li><span class="t">{t}</span><span class="d">{html.escape(d)}</span></li>' for t, d in steps)
+    st.markdown(f'<ol class="flow">{items}</ol>', unsafe_allow_html=True)
