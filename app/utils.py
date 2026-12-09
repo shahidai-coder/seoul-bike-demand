@@ -163,3 +163,33 @@ def get_metrics() -> dict:
 @st.cache_data(show_spinner=False)
 def get_csv(name: str, **kw) -> pd.DataFrame:
     return pd.read_csv(RESULTS_DIR / name, **kw)
+
+
+@st.cache_data(show_spinner=False)
+def get_overview_facts() -> dict:
+    """Descriptive facts from the TRAINING period only (same data the heatmap uses).
+    Reading and summarising the data here is exploration, not model preprocessing."""
+    from src.cleaning import load_clean
+    from src.config import TARGET
+    from src.train import chronological_split
+
+    train, _ = chronological_split(load_clean())
+    y = train[TARGET]
+    dry, wet = y[train.rainfall == 0].mean(), y[train.rainfall > 0].mean()
+    snow, nosnow = y[train.snowfall > 0].mean(), y[train.snowfall == 0].mean()
+    hol, work = y[train.holiday == "Holiday"].mean(), y[train.holiday != "Holiday"].mean()
+    edges = np.arange(-18, 42, 3)
+    cut = pd.cut(train.temperature, edges)
+    bins = train.groupby(cut, observed=True)[TARGET].agg(["mean", "size"]).reset_index()
+    bins = pd.DataFrame({"mid": [iv.mid for iv in bins.temperature], "mean": bins["mean"], "n": bins["size"]})
+    bins = bins[bins.n >= 30]  # skip bands with too few hours to mean anything
+    top = train.loc[y.idxmax()]
+    return {
+        "rain_drop_pct": 100 * (1 - wet / dry), "dry": dry, "wet": wet,
+        "rain_share_pct": 100 * (train.rainfall > 0).mean(),
+        "snow_drop_pct": 100 * (1 - snow / nosnow), "snow": snow,
+        "holiday_drop_pct": 100 * (1 - hol / work), "holiday": hol, "workday": work,
+        "temp_bins": bins,
+        "record": {"count": int(y.max()), "date": top.date, "hour": int(top.hour), "temp": float(top.temperature)},
+        "total_rentals": int(y.sum()),
+    }
