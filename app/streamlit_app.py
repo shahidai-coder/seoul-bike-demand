@@ -21,8 +21,8 @@ ui.inject_css()
 
 missing = utils.missing_files()
 if missing:
-    st.error("The trained model or results files are missing, so the app can't start yet.")
-    st.markdown("Run these from the project root, then reload:\n\n"
+    st.error("The trained model isn't here yet, so there's nothing to forecast with.")
+    st.markdown("Run these two commands from the project folder, then reload this page:\n\n"
                 "```\npython -m src.train\npython -m src.evaluate\n```")
     st.caption("Missing: " + ", ".join(p.relative_to(ROOT).as_posix() for p in missing))
     st.stop()
@@ -34,17 +34,17 @@ try:
     utils.get_model()
     init_state(utils.get_meta())
 except Exception as exc:  # friendly message instead of a stack trace
-    st.error("The model could not be loaded. The most common cause is a scikit-learn version that "
-             "differs from the one used for training — install the pinned versions from requirements.txt.")
+    st.error("The saved model couldn't be opened. This almost always means the installed scikit-learn "
+             "version differs from the one it was trained with. Install the versions in requirements.txt.")
     st.caption(f"Details: {type(exc).__name__}: {exc}")
     st.stop()
 
 pages = [
-    st.Page(home.render, title="Home", icon="🏠", url_path="home", default=True),
-    st.Page(predictor.render, title="Live Predictor", icon="🔮", url_path="predictor"),
-    st.Page(whatif.render, title="What-If Lab", icon="🧪", url_path="what-if"),
-    st.Page(report.render, title="Model Report", icon="📊", url_path="report"),
-    st.Page(how.render, title="How It Works", icon="🧠", url_path="how-it-works"),
-    st.Page(about.render, title="About", icon="ℹ️", url_path="about"),
+    st.Page(home.render, title="Overview", url_path="home", default=True),
+    st.Page(predictor.render, title="Forecast", url_path="predictor"),
+    st.Page(whatif.render, title="What if", url_path="what-if"),
+    st.Page(report.render, title="How well it works", url_path="report"),
+    st.Page(how.render, title="How it works", url_path="how-it-works"),
+    st.Page(about.render, title="About", url_path="about"),
 ]
 st.navigation(pages, position="top").run()

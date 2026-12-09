@@ -34,13 +34,13 @@ LABELS = {
 # Presets: realistic, internally consistent values inside the training ranges.
 # Dew point is derived from temperature + humidity (Magnus) so it stays physical.
 PRESETS = {
-    "☀️ Sunny summer evening": dict(date=dt.date(2018, 6, 15), hour=18, temperature=27.0, humidity=50,
+    "Sunny summer evening": dict(date=dt.date(2018, 6, 15), hour=18, temperature=27.0, humidity=50,
         wind_speed=2.0, visibility=2000, solar_radiation=0.8, rainfall=0.0, snowfall=0.0, holiday=False),
-    "🌧️ Rainy commute": dict(date=dt.date(2018, 7, 10), hour=8, temperature=22.0, humidity=95,
+    "Rainy morning commute": dict(date=dt.date(2018, 7, 10), hour=8, temperature=22.0, humidity=95,
         wind_speed=1.2, visibility=400, solar_radiation=0.1, rainfall=5.0, snowfall=0.0, holiday=False),
-    "❄️ Snowy winter morning": dict(date=dt.date(2018, 1, 16), hour=8, temperature=-3.0, humidity=85,
+    "Snowy winter morning": dict(date=dt.date(2018, 1, 16), hour=8, temperature=-3.0, humidity=85,
         wind_speed=1.0, visibility=300, solar_radiation=0.05, rainfall=0.0, snowfall=2.0, holiday=False),
-    "🍂 Mild autumn afternoon": dict(date=dt.date(2018, 9, 6), hour=15, temperature=24.0, humidity=45,
+    "Warm September afternoon": dict(date=dt.date(2018, 9, 6), hour=15, temperature=24.0, humidity=45,
         wind_speed=2.2, visibility=1900, solar_radiation=1.6, rainfall=0.0, snowfall=0.0, holiday=False),
 }
 
@@ -124,7 +124,8 @@ def out_of_range(inputs: dict, stats: dict) -> list[str]:
         lo, hi = stats[c]["min"], stats[c]["max"]
         if v < lo or v > hi:
             name, unit = LABELS[c]
-            msgs.append(f"{name} = {v:g} {unit} is outside the training range [{lo:g}, {hi:g}]")
+            msgs.append(f"{name} of {v:g} {unit} is outside anything the model trained on "
+                        f"({lo:g} to {hi:g} {unit})")
     return msgs
 
 

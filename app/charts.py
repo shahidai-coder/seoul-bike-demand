@@ -1,224 +1,227 @@
-"""All Plotly figures share one template so every chart looks like the app."""
+"""All Plotly figures share one template so every chart matches the app."""
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 
-TEAL, AMBER, CORAL, MUTED, TEXT, GRID = "#00D1B2", "#F5A524", "#FF6B6B", "#8A94AD", "#E6EAF2", "#1F2A44"
-SLATE = "#4A5878"
+INK, INK_SOFT, MUTED, RULE = "#17262A", "#4A5A5C", "#8A9798", "#DCE2DE"
+GREEN, GREEN_TINT, BLUE, AMBER, RUST = "#0B7A53", "#E3F1EA", "#2C64A6", "#C98300", "#B54708"
+FONT = "Public Sans, system-ui, sans-serif"
 
 pio.templates["seoul"] = go.layout.Template(
     layout=dict(
-        font=dict(family="Inter, system-ui, sans-serif", color=TEXT, size=13),
+        font=dict(family=FONT, color=INK, size=13),
+        title=dict(font=dict(family="Bricolage Grotesque, " + FONT, size=16, color=INK), x=0, xanchor="left"),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        colorway=[TEAL, AMBER, "#7AA2F7", CORAL, "#C3A6FF", MUTED],
-        xaxis=dict(gridcolor=GRID, zerolinecolor=GRID, linecolor=GRID),
-        yaxis=dict(gridcolor=GRID, zerolinecolor=GRID, linecolor=GRID),
-        hoverlabel=dict(bgcolor="#131A2E", bordercolor=TEAL, font=dict(color=TEXT)),
-        margin=dict(l=10, r=10, t=40, b=10),
-        legend=dict(orientation="h", y=1.08, x=0, bgcolor="rgba(0,0,0,0)"),
-        transition=dict(duration=400, easing="cubic-in-out"),
+        colorway=[GREEN, BLUE, AMBER, RUST, MUTED],
+        xaxis=dict(gridcolor="#E7ECE8", zerolinecolor=RULE, linecolor=RULE, tickcolor=RULE, automargin=True,
+                   title=dict(standoff=10)),
+        yaxis=dict(gridcolor="#E7ECE8", zerolinecolor=RULE, linecolor=RULE, tickcolor=RULE, automargin=True,
+                   title=dict(standoff=10)),
+        hoverlabel=dict(bgcolor="#FFFFFF", bordercolor=RULE, font=dict(color=INK, family=FONT)),
+        margin=dict(l=10, r=10, t=44, b=10),
+        legend=dict(orientation="h", y=1.02, yanchor="bottom", x=1, xanchor="right", bgcolor="rgba(0,0,0,0)"),
     )
 )
 pio.templates.default = "seoul"
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+NOBAR = {"displayModeBar": False}
 
 
 def heatmap(hm: pd.DataFrame) -> go.Figure:
-    cols = [int(c) for c in hm.columns]
+    # Chronological order of the training year: Dec 2017 first, then Jan..Sep 2018.
+    cols = sorted((int(c) for c in hm.columns), key=lambda m: (m < 12, m))
+    hm = hm[[str(c) for c in cols]] if str(cols[0]) in hm.columns else hm[cols]
     fig = go.Figure(go.Heatmap(
         z=hm.values, x=[MONTHS[c - 1] for c in cols], y=hm.index,
-        colorscale=[[0, "#0B1020"], [0.35, "#0F5E63"], [0.7, TEAL], [1, "#F5E58A"]],
-        colorbar=dict(title="bikes/h", thickness=12),
-        hovertemplate="%{x}, %{y}:00<br><b>%{z:,.0f}</b> bikes/hour<extra></extra>",
+        colorscale=[[0, "#F5F7F5"], [0.25, "#CFE6DA"], [0.6, "#3E9A72"], [1, "#0B3D2C"]],
+        colorbar=dict(title=dict(text="bikes/h", side="top"), thickness=10, outlinewidth=0),
+        xgap=1, ygap=1,
+        hovertemplate="%{x}, %{y}:00<br><b>%{z:,.0f}</b> bikes an hour on average<extra></extra>",
     ))
-    fig.update_yaxes(autorange="reversed", title="hour", dtick=3)
-    fig.update_layout(height=430, title="Mean rentals by hour × month (training data)")
+    fig.update_yaxes(autorange="reversed", title="hour of day", dtick=3, showgrid=False)
+    fig.update_xaxes(showgrid=False)
+    fig.update_layout(height=440, title="Average rentals by hour and month, Dec 2017 to Sep 2018")
     return fig
 
 
-def gauge(value: int, typical: float, axis_max: float, thresholds: dict) -> go.Figure:
+def bullet(value: int, typical: float, axis_max: float, thresholds: dict) -> go.Figure:
+    """Prediction as a bar, typical demand as a tick, demand bands behind it."""
     fig = go.Figure(go.Indicator(
-        mode="gauge+delta", value=value,
-        delta=dict(reference=typical, valueformat=",.0f", increasing=dict(color=TEAL),
-                   decreasing=dict(color=CORAL), suffix=" vs typical", font=dict(size=26)),
+        mode="gauge", value=value,
         gauge=dict(
-            axis=dict(range=[0, axis_max], tickcolor=MUTED),
-            bar=dict(color=TEAL, thickness=0.28), bgcolor="rgba(0,0,0,0)", borderwidth=0,
-            steps=[dict(range=[0, thresholds["q25"]], color="#141C33"),
-                   dict(range=[thresholds["q25"], thresholds["q50"]], color="#16263D"),
-                   dict(range=[thresholds["q50"], thresholds["q75"]], color="#1A3246"),
-                   dict(range=[thresholds["q75"], axis_max], color="#203B4F")],
-            threshold=dict(line=dict(color=AMBER, width=3), thickness=0.8, value=typical),
+            shape="bullet", axis=dict(range=[0, axis_max], tickcolor=RULE, tickfont=dict(color=MUTED)),
+            bar=dict(color=GREEN, thickness=0.45),
+            bgcolor="rgba(0,0,0,0)", borderwidth=0,
+            steps=[dict(range=[0, thresholds["q25"]], color="#EEF2EF"),
+                   dict(range=[thresholds["q25"], thresholds["q50"]], color="#E4EBE6"),
+                   dict(range=[thresholds["q50"], thresholds["q75"]], color="#D8E3DC"),
+                   dict(range=[thresholds["q75"], axis_max], color="#CBDBD1")],
+            threshold=dict(line=dict(color=INK, width=3), thickness=0.85, value=typical),
         ),
+        domain=dict(x=[0, 1], y=[0, 1]),
     ))
-    fig.update_layout(height=260, margin=dict(l=45, r=45, t=25, b=5))
+    fig.update_layout(height=78, margin=dict(l=4, r=12, t=8, b=22))
     return fig
 
 
-def day_curve(preds, selected_hour: int, typical=None, name="Predicted") -> go.Figure:
+def day_curve(preds, selected_hour: int, typical=None) -> go.Figure:
     hours = list(range(24))
     fig = go.Figure()
     if typical is not None:
-        fig.add_scatter(x=hours, y=typical, name="Typical (training mean)", mode="lines",
-                        line=dict(color=MUTED, dash="dot"),
-                        hovertemplate="%{x}:00 — %{y:,.0f} bikes/hour<extra>typical</extra>")
-    fig.add_scatter(x=hours, y=preds, name=name, mode="lines", fill="tozeroy",
-                    line=dict(color=TEAL, width=3, shape="spline"), fillcolor="rgba(0,209,178,.15)",
-                    hovertemplate="%{x}:00 — <b>%{y:,.0f}</b> bikes/hour<extra></extra>")
-    fig.add_scatter(x=[selected_hour], y=[preds[selected_hour]], mode="markers", name="Selected hour",
-                    marker=dict(size=14, color=AMBER, line=dict(color="#0B1020", width=2)),
-                    hovertemplate="%{x}:00 — <b>%{y:,.0f}</b> bikes/hour<extra>selected</extra>")
-    fig.add_vline(x=selected_hour, line=dict(color=AMBER, width=1, dash="dash"))
-    fig.update_xaxes(title="hour of day", dtick=2, range=[-0.5, 23.5])
-    fig.update_yaxes(title="bikes/hour", rangemode="tozero")
-    fig.update_layout(height=340, title="Predicted demand across the whole day")
+        fig.add_scatter(x=hours, y=typical, name="usual for this kind of day", mode="lines",
+                        line=dict(color=MUTED, dash="dot", width=2),
+                        hovertemplate="%{x}:00, usually %{y:,.0f}<extra></extra>")
+    fig.add_scatter(x=hours, y=preds, name="forecast", mode="lines", fill="tozeroy",
+                    line=dict(color=GREEN, width=3, shape="spline", smoothing=0.6), fillcolor="rgba(11,122,83,.10)",
+                    hovertemplate="%{x}:00, <b>%{y:,.0f}</b> bikes<extra></extra>")
+    fig.add_scatter(x=[selected_hour], y=[preds[selected_hour]], mode="markers", showlegend=False,
+                    marker=dict(size=13, color=GREEN, line=dict(color="#fff", width=3)),
+                    hovertemplate="%{x}:00, <b>%{y:,.0f}</b> bikes<extra></extra>")
+    fig.update_xaxes(title="hour of day", dtick=3, range=[-0.5, 23.5])
+    fig.update_yaxes(title="bikes per hour", rangemode="tozero")
+    fig.update_layout(height=330)
     return fig
 
 
 def sweep_curve(grid, preds, label, unit, current) -> go.Figure:
-    fig = go.Figure(go.Scatter(x=grid, y=preds, mode="lines", line=dict(color=TEAL, width=3),
-                               fill="tozeroy", fillcolor="rgba(0,209,178,.12)",
-                               hovertemplate=f"{label}: %{{x:.1f}} {unit}<br><b>%{{y:,.0f}}</b> bikes/hour<extra></extra>"))
-    fig.add_vline(x=current, line=dict(color=AMBER, dash="dash"),
-                  annotation_text="current", annotation_font_color=AMBER)
-    fig.update_xaxes(title=f"{label} ({unit})")
-    fig.update_yaxes(title="predicted bikes/hour", rangemode="tozero")
-    fig.update_layout(height=380, title=f"Predicted demand as {label.lower()} varies (others held fixed)")
+    fig = go.Figure(go.Scatter(x=grid, y=preds, mode="lines", line=dict(color=GREEN, width=3, shape="hv"),
+                               hovertemplate=f"{label} %{{x:.1f}} {unit}<br><b>%{{y:,.0f}}</b> bikes an hour<extra></extra>"))
+    fig.add_vline(x=current, line=dict(color=INK, width=1, dash="dot"),
+                  annotation_text="your setting", annotation_font_color=INK_SOFT, annotation_position="top")
+    fig.update_xaxes(title=f"{label.lower()} ({unit})")
+    fig.update_yaxes(title="forecast bikes per hour", rangemode="tozero")
+    fig.update_layout(height=380)
     return fig
 
 
 def ab_curves(a, b) -> go.Figure:
     fig = go.Figure()
-    fig.add_scatter(x=list(range(24)), y=a, name="Scenario A", line=dict(color=TEAL, width=3, shape="spline"),
-                    hovertemplate="%{x}:00 — %{y:,.0f} bikes/hour<extra>A</extra>")
-    fig.add_scatter(x=list(range(24)), y=b, name="Scenario B", line=dict(color=AMBER, width=3, shape="spline"),
-                    hovertemplate="%{x}:00 — %{y:,.0f} bikes/hour<extra>B</extra>")
-    fig.update_xaxes(title="hour of day", dtick=2)
-    fig.update_yaxes(title="bikes/hour", rangemode="tozero")
-    fig.update_layout(height=360, title="24-hour curves: A vs B")
+    fig.add_scatter(x=list(range(24)), y=a, name="A", line=dict(color=GREEN, width=3, shape="spline", smoothing=0.6),
+                    hovertemplate="%{x}:00, %{y:,.0f} bikes<extra>A</extra>")
+    fig.add_scatter(x=list(range(24)), y=b, name="B", line=dict(color=BLUE, width=3, shape="spline", smoothing=0.6),
+                    hovertemplate="%{x}:00, %{y:,.0f} bikes<extra>B</extra>")
+    fig.update_xaxes(title="hour of day", dtick=3)
+    fig.update_yaxes(title="bikes per hour", rangemode="tozero")
+    fig.update_layout(height=340)
     return fig
 
 
 def model_bars(comp: pd.DataFrame) -> go.Figure:
     c = comp.sort_values("cv_mae_mean", ascending=True)
-    colors = [TEAL if s else (SLATE if k == "tuned" else MUTED) for s, k in zip(c.selected, c.kind)]
+    colors = [GREEN if s else ("#9FB3A9" if k == "tuned" else "#C9D2CD") for s, k in zip(c.selected, c.kind)]
     fig = go.Figure(go.Bar(
         x=c.cv_mae_mean, y=c.label, orientation="h", marker_color=colors,
-        error_x=dict(type="data", array=c.cv_mae_std, color=MUTED, thickness=1.2),
-        hovertemplate="%{y}<br>CV MAE <b>%{x:,.1f}</b> bikes/hour<extra></extra>"))
+        error_x=dict(type="data", array=c.cv_mae_std, color=INK_SOFT, thickness=1.2, width=4),
+        hovertemplate="%{y}<br>average error <b>%{x:,.0f}</b> bikes an hour<extra></extra>"))
     fig.update_yaxes(autorange="reversed")
-    fig.update_xaxes(title="CV MAE (bikes/hour), error bars = ±1 std across 5 folds", rangemode="tozero")
-    fig.update_layout(height=320, title="Cross-validated MAE (lower is better)")
+    fig.update_xaxes(title="average error (bikes per hour)", rangemode="tozero")
+    fig.update_layout(height=300)
     return fig
 
 
 def test_series(tp: pd.DataFrame) -> go.Figure:
-    # Re-index to every hour so non-functioning gaps show as breaks, not straight lines.
-    full = tp.set_index("datetime").reindex(
-        pd.date_range(tp.datetime.min(), tp.datetime.max(), freq="h"))
+    # Re-index to every hour so outage gaps show as breaks, not straight lines.
+    full = tp.set_index("datetime").reindex(pd.date_range(tp.datetime.min(), tp.datetime.max(), freq="h"))
     fig = go.Figure()
-    fig.add_scatter(x=full.index, y=full.actual, name="Actual", line=dict(color="#B9C3D9", width=1),
-                    hovertemplate="%{x|%d %b %H:00}<br>actual <b>%{y:,.0f}</b><extra></extra>")
-    fig.add_scatter(x=full.index, y=full.predicted, name="Predicted", line=dict(color=TEAL, width=1.4),
-                    hovertemplate="%{x|%d %b %H:00}<br>predicted <b>%{y:,.0f}</b><extra></extra>")
-    fig.update_xaxes(rangeslider=dict(visible=True, thickness=0.08, bgcolor="#131A2E"),
-                     rangeselector=dict(buttons=[dict(count=7, label="1w", step="day", stepmode="backward"),
-                                                 dict(count=1, label="1m", step="month", stepmode="backward"),
+    fig.add_scatter(x=full.index, y=full.actual, name="actual", line=dict(color=BLUE, width=1.1),
+                    hovertemplate="%{x|%a %d %b, %H:00}<br>actual <b>%{y:,.0f}</b><extra></extra>")
+    fig.add_scatter(x=full.index, y=full.predicted, name="forecast", line=dict(color=GREEN, width=1.4),
+                    hovertemplate="%{x|%a %d %b, %H:00}<br>forecast <b>%{y:,.0f}</b><extra></extra>")
+    fig.update_xaxes(rangeslider=dict(visible=True, thickness=0.07, bgcolor="#EEF2EF"),
+                     rangeselector=dict(buttons=[dict(count=7, label="1 week", step="day", stepmode="backward"),
+                                                 dict(count=1, label="1 month", step="month", stepmode="backward"),
                                                  dict(step="all", label="all")],
                                         x=0, y=1.02, xanchor="left", yanchor="bottom",
-                                        bgcolor="#131A2E", activecolor="#1F2A44", font=dict(color=TEXT)))
-    fig.update_yaxes(title="bikes/hour")
-    fig.update_layout(height=470, title=dict(text="Held-out test period: actual vs predicted", y=0.98),
-                      margin=dict(l=10, r=10, t=80, b=10),
-                      legend=dict(orientation="h", x=1, xanchor="right", y=1.02, yanchor="bottom"))
+                                        bgcolor="#fff", activecolor=GREEN_TINT, bordercolor=RULE, borderwidth=1))
+    fig.update_yaxes(title="bikes per hour")
+    fig.update_layout(height=450, margin=dict(l=10, r=10, t=50, b=10))
     return fig
 
 
 def scatter_pred(tp: pd.DataFrame) -> go.Figure:
     m = float(max(tp.actual.max(), tp.predicted.max()))
     fig = go.Figure(go.Scattergl(x=tp.actual, y=tp.predicted, mode="markers",
-                                 marker=dict(size=5, color=TEAL, opacity=.35),
-                                 hovertemplate="actual %{x:,.0f}<br>predicted %{y:,.0f}<extra></extra>"))
-    fig.add_scatter(x=[0, m], y=[0, m], mode="lines", line=dict(color=AMBER, dash="dash"), name="y = x",
-                    hoverinfo="skip")
-    fig.update_xaxes(title="actual bikes/hour"); fig.update_yaxes(title="predicted bikes/hour")
-    fig.update_layout(height=380, title="Predicted vs actual", showlegend=False)
+                                 marker=dict(size=5, color=GREEN, opacity=.3),
+                                 hovertemplate="actual %{x:,.0f}<br>forecast %{y:,.0f}<extra></extra>"))
+    fig.add_scatter(x=[0, m], y=[0, m], mode="lines", line=dict(color=INK, dash="dot", width=1), hoverinfo="skip")
+    fig.add_annotation(x=m * .78, y=m * .9, text="perfect forecast", showarrow=False, font=dict(color=MUTED, size=12))
+    fig.update_xaxes(title="actual bikes per hour"); fig.update_yaxes(title="forecast")
+    fig.update_layout(height=360, showlegend=False)
     return fig
 
 
 def residuals_by_hour(rh: pd.DataFrame) -> go.Figure:
-    colors = [TEAL if v >= 0 else CORAL for v in rh.mean_residual]
-    fig = go.Figure(go.Bar(x=rh.hour, y=rh.mean_residual, marker_color=colors,
-                           customdata=rh.mae,
-                           hovertemplate="%{x}:00<br>mean residual <b>%{y:,.0f}</b><br>MAE %{customdata:,.0f}<extra></extra>"))
-    fig.update_xaxes(title="hour", dtick=2); fig.update_yaxes(title="actual − predicted (bikes/hour)")
-    fig.update_layout(height=340, title="Mean residual by hour (positive = under-prediction)")
+    colors = [RUST if v >= 0 else BLUE for v in rh.mean_residual]
+    fig = go.Figure(go.Bar(x=rh.hour, y=rh.mean_residual, marker_color=colors, customdata=rh.mae,
+                           hovertemplate="%{x}:00<br>actual minus forecast <b>%{y:,.0f}</b><br>"
+                                         "average error %{customdata:,.0f}<extra></extra>"))
+    fig.update_xaxes(title="hour of day", dtick=3)
+    fig.update_yaxes(title="actual minus forecast")
+    fig.update_layout(height=320, title="Under-forecast by hour")
     return fig
 
 
 def mae_by_month(mm: pd.DataFrame) -> go.Figure:
-    labels = pd.to_datetime(mm.month).dt.strftime("%b %Y")
-    fig = go.Figure(go.Bar(x=labels, y=mm.mae, marker_color=AMBER, customdata=mm.n,
-                           hovertemplate="%{x}<br>MAE <b>%{y:,.0f}</b> bikes/hour<br>%{customdata} hours<extra></extra>"))
+    labels = pd.to_datetime(mm.month).dt.strftime("%B")
+    fig = go.Figure(go.Bar(x=labels, y=mm.mae, marker_color=[GREEN if i == 0 else RUST for i in range(len(mm))],
+                           customdata=mm.n, width=0.55,
+                           hovertemplate="%{x}<br>average error <b>%{y:,.0f}</b> bikes an hour<br>"
+                                         "%{customdata} hours<extra></extra>"))
     fig.update_xaxes(type="category")
-    fig.update_yaxes(title="MAE (bikes/hour)")
-    fig.update_layout(height=340, title="Test MAE by month")
+    fig.update_yaxes(title="average error (bikes per hour)")
+    fig.update_layout(height=320, title="Average error by month")
     return fig
 
 
 def importance(imp: pd.DataFrame) -> go.Figure:
     i = imp.sort_values("importance_mean")
-    fig = go.Figure(go.Bar(x=i.importance_mean, y=i.label, orientation="h", marker_color=TEAL,
-                           error_x=dict(type="data", array=i.importance_std, color=MUTED),
-                           hovertemplate="%{y}<br>+%{x:,.1f} bikes/hour MAE when shuffled<extra></extra>"))
-    fig.update_xaxes(title="increase in test MAE when the input is shuffled (bikes/hour)")
-    fig.update_layout(height=420, title="Permutation importance (held-out test, 10 repeats)")
+    fig = go.Figure(go.Bar(x=i.importance_mean, y=i.label, orientation="h", marker_color=GREEN,
+                           error_x=dict(type="data", array=i.importance_std, color=INK_SOFT, width=3),
+                           hovertemplate="%{y}: error rises by %{x:,.0f} bikes an hour when scrambled<extra></extra>"))
+    fig.update_xaxes(title="how much worse the forecast gets when this input is scrambled (bikes per hour)")
+    fig.update_layout(height=400)
     return fig
 
 
 def cv_folds_animation(fold_info: list[dict]) -> go.Figure:
-    """Stepped animation of expanding-window TimeSeriesSplit + final test block.
-    fold_info: [{'train': (start, end), 'val': (start, end)}...] as day offsets."""
+    """Step through expanding-window TimeSeriesSplit, then the final test block."""
     test = fold_info[0]["test"]
-    total = test[1]
 
     def bars(k):
         rows = []
         for i, f in enumerate(fold_info):
-            y = f"Fold {i + 1}"
-            active = i <= k
-            rows.append(dict(y=y, base=f["train"][0], x=f["train"][1] - f["train"][0],
-                             color=TEAL if active else "#16263D", name="train"))
-            rows.append(dict(y=y, base=f["val"][0], x=f["val"][1] - f["val"][0],
-                             color=AMBER if active else "#2A2A33", name="validate"))
-        rows.append(dict(y="Final", base=0, x=test[0], color=TEAL if k >= len(fold_info) else "#16263D",
-                         name="train"))
-        rows.append(dict(y="Final", base=test[0], x=test[1] - test[0],
-                         color=CORAL if k >= len(fold_info) else "#2A2A33", name="test"))
-        df = pd.DataFrame(rows)
-        return go.Bar(y=df.y, x=df.x, base=df.base, orientation="h", marker_color=df.color,
-                      hovertext=df.name, hovertemplate="%{hovertext}<extra></extra>", width=0.6)
+            on = i <= k
+            rows += [dict(y=f"Round {i + 1}", base=f["train"][0], x=f["train"][1] - f["train"][0],
+                          color=GREEN if on else "#E4EBE6", name="learn from"),
+                     dict(y=f"Round {i + 1}", base=f["val"][0], x=f["val"][1] - f["val"][0],
+                          color=BLUE if on else "#E9EDF2", name="check on")]
+        on = k >= len(fold_info)
+        rows += [dict(y="Final test", base=0, x=test[0], color=GREEN if on else "#E4EBE6", name="learn from"),
+                 dict(y="Final test", base=test[0], x=test[1] - test[0], color=AMBER if on else "#F3EBDA",
+                      name="held-out test")]
+        d = pd.DataFrame(rows)
+        return go.Bar(y=d.y, x=d.x, base=d.base, orientation="h", marker_color=d.color, width=0.55,
+                      hovertext=d.name, hovertemplate="%{hovertext}<extra></extra>")
 
     n = len(fold_info) + 1
     fig = go.Figure(data=[bars(0)], frames=[go.Frame(data=[bars(k)], name=str(k)) for k in range(n)])
-    fig.update_yaxes(autorange="reversed")
-    fig.update_xaxes(title="days since 1 Dec 2017", range=[0, total])
+    fig.update_yaxes(autorange="reversed", showgrid=False)
+    fig.update_xaxes(title="days since 1 December 2017", range=[0, test[1]])
     fig.update_layout(
-        height=360, showlegend=False,
-        title="TimeSeriesSplit: teal = train · amber = validate · coral = test (touched once)",
-        updatemenus=[dict(type="buttons", x=0, y=-0.25, xanchor="left", direction="left",
-                          bgcolor=TEAL, bordercolor=TEAL, font=dict(color="#0B1020", size=13),
-                          buttons=[dict(label="▶ Play", method="animate",
+        height=350, showlegend=False,
+        updatemenus=[dict(type="buttons", x=0, y=-0.28, xanchor="left", direction="left", showactive=False,
+                          bgcolor="#fff", bordercolor=RULE, font=dict(color=INK),
+                          buttons=[dict(label="Play", method="animate",
                                         args=[None, dict(frame=dict(duration=900, redraw=True),
-                                                         transition=dict(duration=300), fromcurrent=False)])])],
-        sliders=[dict(active=0, x=0.15, len=0.85, y=-0.15, currentvalue=dict(prefix="Step: "),
-                      steps=[dict(label=(f"fold {k + 1}" if k < n - 1 else "final test"), method="animate",
+                                                         transition=dict(duration=250), fromcurrent=False)])])],
+        sliders=[dict(active=0, x=0.12, len=0.88, y=-0.18, currentvalue=dict(visible=False),
+                      bgcolor="#E4EBE6", activebgcolor=GREEN, bordercolor=RULE, tickcolor=RULE,
+                      steps=[dict(label=(f"round {k + 1}" if k < n - 1 else "test"), method="animate",
                                   args=[[str(k)], dict(mode="immediate", frame=dict(duration=0, redraw=True))])
                              for k in range(n)])],
-        margin=dict(l=10, r=10, t=50, b=90),
+        margin=dict(l=10, r=10, t=10, b=100),
     )
     return fig

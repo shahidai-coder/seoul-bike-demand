@@ -5,42 +5,44 @@ from app import charts, components as ui, utils
 from app.views.shared import (FMT, INPUT_FIELDS, STEP, apply_preset, current_inputs, month_warning,
                               slider_bounds)
 
+# Bands are the quartiles of all training hours (see the caption under the bar).
+LEVEL_TEXT = {"Low": "a quiet hour", "Moderate": "an ordinary hour",
+              "High": "a busy hour", "Very High": "a very busy hour, in the busiest quarter of the year"}
+
 
 def render():
     meta, model = utils.get_meta(), utils.get_model()
     stats, thr = meta["feature_stats_train"], meta["demand_level_thresholds"]
 
-    st.markdown("## 🔮 Live Predictor")
-    st.caption("Change anything — the prediction recomputes instantly. Sliders allow a little beyond the "
-               "training range so you can see the extrapolation warning.")
+    st.markdown("# Forecast an hour")
+    st.markdown("Set the day and the weather. The forecast updates as you move anything.")
 
-    # Phone layout: columns stack, so the result would sit below every slider.
-    # This compact bar (visible only on narrow screens via CSS) keeps it in view.
+    # Phones stack the columns, so the result would sit below every slider.
+    # This compact line (shown only on narrow screens) keeps it in view.
     early = current_inputs()
     ep = int(utils.predict(model, early)[0])
-    elevel, ecss = utils.demand_level(ep, thr)
-    st.markdown(f'<div class="mobile-pred"><span class="pred-number" style="font-size:2rem">{ep:,}</span>'
-                f'<span class="pred-unit">bikes/h · {early["hour"]:02d}:00</span> '
-                f'<span class="level {ecss}">{elevel}</span></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="mobile-pred"><b>{ep:,}</b> bikes at {early["hour"]:02d}:00</div>',
+                unsafe_allow_html=True)
 
+    st.markdown("**Start from an example**")
     pc = st.columns(4)
     for i, name in enumerate(utils.PRESETS):
         pc[i].button(name, on_click=apply_preset, args=(name,), width="stretch")
 
-    left, right = st.columns([1, 1.4], gap="large")
+    left, right = st.columns([1, 1.35], gap="large")
     with left:
         with st.container(border=True):
             a, b = st.columns(2)
-            a.date_input("Date", key="in_date")
+            a.date_input("Date", key="in_date", format="DD/MM/YYYY")
             b.toggle("Public holiday", key="in_holiday")
-            st.slider("Hour of day", 0, 23, key="in_hour", format="%d:00")
+            st.slider("Hour", 0, 23, key="in_hour", format="%d:00")
             for f in INPUT_FIELDS:
                 name, unit = utils.LABELS[f]
                 lo, hi = slider_bounds(f, stats)
                 if f == "dew_point_temperature":
-                    st.toggle("Derive dew point from temperature & humidity", key="in_auto_dew",
-                              help="Dew point is almost a function of temperature and humidity (r = 0.91 "
-                                   "with temperature). Deriving it keeps inputs physically consistent.")
+                    st.toggle("Work out dew point for me", key="in_auto_dew",
+                              help="Dew point follows almost entirely from temperature and humidity, so by default "
+                                   "it is calculated from them. Turn this off to set it by hand.")
                     if st.session_state["in_auto_dew"]:
                         continue
                 st.slider(f"{name} ({unit})", lo, hi, step=STEP[f], key=f"in_{f}", format=FMT[f])
@@ -50,37 +52,37 @@ def render():
     typical = utils.typical_for(meta, inp["date"], inp["hour"])
     level, css = utils.demand_level(pred, thr)
     day = pd.Timestamp(inp["date"])
+    kind = "weekend" if day.dayofweek >= 5 else "weekday"
+    diff = pred - typical
 
     with right:
-        with st.container(border=True):
-            st.markdown(
-                f'<div class="kpi-label">{day:%A %d %b %Y} · {inp["hour"]:02d}:00</div>'
-                f'<div style="margin:.35rem 0 .5rem"><span class="pred-number">{pred:,}</span>'
-                f'<span class="pred-unit">bikes / hour</span></div>'
-                f'<span class="level {css}">{level} demand</span>', unsafe_allow_html=True)
-            st.plotly_chart(charts.gauge(pred, typical, meta["target_max_train"], thr),
-                            width="stretch", config={"displayModeBar": False})
-            st.caption(f"Amber line = typical {'weekend' if day.dayofweek >= 5 else 'weekday'} demand at "
-                       f"{inp['hour']:02d}:00 in training data ({typical:,.0f}). Levels use training-data "
-                       f"quartiles: Low < {thr['q25']:.0f} ≤ Moderate < {thr['q50']:.0f} ≤ High < "
-                       f"{thr['q75']:.0f} ≤ Very High.")
-            if st.session_state["in_auto_dew"]:
-                st.caption(f"Dew point (derived): {inp['dew_point_temperature']:.1f} °C")
+        st.markdown(
+            f'<div class="readout"><div class="when">{day:%A} {day.day} {day:%B %Y}, {inp["hour"]:02d}:00</div>'
+            f'<div><span class="n">{pred:,}</span><span class="u">bikes rented in this hour</span></div>'
+            f'<div class="says">That is <span class="level {css}">{LEVEL_TEXT[level]}</span>, '
+            f'{abs(diff):,.0f} {"more" if diff >= 0 else "fewer"} than a usual {kind} at this time '
+            f'({typical:,.0f}).</div></div>', unsafe_allow_html=True)
+        st.plotly_chart(charts.bullet(pred, typical, meta["target_max_train"], thr), width="stretch",
+                        config=charts.NOBAR, theme=None)
+        st.caption(f"Green bar: this forecast. Dark tick: a usual {kind} at {inp['hour']:02d}:00. Shaded bands "
+                   f"split all training hours into quarters: below {thr['q25']:.0f}, {thr['q25']:.0f} to "
+                   f"{thr['q50']:.0f}, {thr['q50']:.0f} to {thr['q75']:.0f}, and above {thr['q75']:.0f}.")
+        if st.session_state["in_auto_dew"]:
+            st.caption(f"Dew point worked out as {inp['dew_point_temperature']:.1f} °C.")
 
         for msg in utils.out_of_range(inp, stats):
-            ui.warn(f"{msg}. The model is extrapolating — trees predict flat beyond the data they saw.")
-        mw = month_warning(meta, inp["date"])
-        if mw:
-            ui.warn(mw)
+            ui.note(f"{msg}. The model has no data out there, so it just repeats its forecast for the "
+                    "nearest value it has seen.")
+        if mw := month_warning(meta, inp["date"]):
+            ui.note(mw)
 
-    st.markdown("### 📈 Predict my whole day")
+    st.markdown("## The whole day")
     preds = utils.predict_day(model, inp)
-    key = "weekend" if day.dayofweek >= 5 else "weekday"
-    st.plotly_chart(charts.day_curve(preds, inp["hour"], meta["typical_by_hour"][key]),
-                    width="stretch", config={"displayModeBar": False})
+    st.plotly_chart(charts.day_curve(preds, inp["hour"], meta["typical_by_hour"][kind]),
+                    width="stretch", config=charts.NOBAR, theme=None)
     c = st.columns(3)
-    c[0].metric("Total for the day", f"{preds.sum():,} rentals")
-    c[1].metric("Peak hour", f"{int(preds.argmax()):02d}:00", f"{preds.max():,} bikes", delta_color="off")
-    c[2].metric("Quietest hour", f"{int(preds.argmin()):02d}:00", f"{preds.min():,} bikes", delta_color="off")
-    st.caption("The weather is held constant across all 24 hours — a simplification; real weather changes "
-               "through the day (e.g. solar radiation is 0 at night).")
+    c[0].metric("Rentals across the day", f"{preds.sum():,}")
+    c[1].metric("Busiest hour", f"{int(preds.argmax()):02d}:00")
+    c[2].metric("Quietest hour", f"{int(preds.argmin()):02d}:00")
+    st.caption("This keeps your weather the same for all 24 hours, which real weather never does. Use it to "
+               "see the shape of the day, not exact numbers for each hour.")
