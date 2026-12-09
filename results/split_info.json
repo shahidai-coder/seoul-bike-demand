@@ -1,0 +1,50 @@
+{
+  "train_start": "2017-12-01",
+  "train_end": "2018-09-11",
+  "test_start": "2018-09-12",
+  "test_end": "2018-11-30",
+  "n_train": 6792,
+  "n_test": 1673,
+  "cv_folds": [
+    {
+      "train_start": "2017-12-01",
+      "train_end": "2018-01-17",
+      "val_start": "2018-01-17",
+      "val_end": "2018-03-05",
+      "n_train": 1132,
+      "n_val": 1132
+    },
+    {
+      "train_start": "2017-12-01",
+      "train_end": "2018-03-05",
+      "val_start": "2018-03-05",
+      "val_end": "2018-04-22",
+      "n_train": 2264,
+      "n_val": 1132
+    },
+    {
+      "train_start": "2017-12-01",
+      "train_end": "2018-04-22",
+      "val_start": "2018-04-22",
+      "val_end": "2018-06-09",
+      "n_train": 3396,
+      "n_val": 1132
+    },
+    {
+      "train_start": "2017-12-01",
+      "train_end": "2018-06-09",
+      "val_start": "2018-06-09",
+      "val_end": "2018-07-26",
+      "n_train": 4528,
+      "n_val": 1132
+    },
+    {
+      "train_start": "2017-12-01",
+      "train_end": "2018-07-26",
+      "val_start": "2018-07-26",
+      "val_end": "2018-09-11",
+      "n_train": 5660,
+      "n_val": 1132
+    }
+  ]
+}
