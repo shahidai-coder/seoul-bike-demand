@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
 import streamlit as st  # noqa: E402
 
 st.set_page_config(page_title="Seoul Bike Demand Forecaster", page_icon="🚲", layout="wide")
+st.logo(str(Path(__file__).resolve().parent / "static" / "logo.svg"), size="large")
 
 from app import components as ui, utils  # noqa: E402
 
@@ -29,7 +30,7 @@ if missing:
 
 try:
     from app.views import about, home, how, predictor, report, whatif  # noqa: E402
-    from app.views.shared import init_state  # noqa: E402
+    from app.views.shared import AUTHOR, DATASET_URL, GITHUB_URL, init_state  # noqa: E402
 
     utils.get_model()
     init_state(utils.get_meta())
@@ -40,11 +41,12 @@ except Exception as exc:  # friendly message instead of a stack trace
     st.stop()
 
 pages = [
-    st.Page(home.render, title="Overview", url_path="home", default=True),
-    st.Page(predictor.render, title="Forecast", url_path="predictor"),
-    st.Page(whatif.render, title="What if", url_path="what-if"),
-    st.Page(report.render, title="How well it works", url_path="report"),
-    st.Page(how.render, title="How it works", url_path="how-it-works"),
-    st.Page(about.render, title="About", url_path="about"),
+    st.Page(home.render, title="Overview", icon=":material/home:", url_path="home", default=True),
+    st.Page(predictor.render, title="Forecast", icon=":material/pedal_bike:", url_path="predictor"),
+    st.Page(whatif.render, title="What if", icon=":material/tune:", url_path="what-if"),
+    st.Page(report.render, title="How well it works", icon=":material/insights:", url_path="report"),
+    st.Page(how.render, title="How it works", icon=":material/schema:", url_path="how-it-works"),
+    st.Page(about.render, title="About", icon=":material/info:", url_path="about"),
 ]
 st.navigation(pages, position="top").run()
+ui.footer(AUTHOR, GITHUB_URL, DATASET_URL)

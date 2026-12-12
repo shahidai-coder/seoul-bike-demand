@@ -13,15 +13,15 @@ def render():
     sp = m["split"]
     fmt = lambda d: f"{pd.Timestamp(d).day} {pd.Timestamp(d):%b %Y}"  # %-d is not portable to Windows
 
-    st.markdown("# How well it works")
-    st.markdown(f"The model learned from **{fmt(sp['train_start'])} to {fmt(sp['train_end'])}** "
-                f"({sp['n_train']:,} hours). It was then tested once on **{fmt(sp['test_start'])} to "
-                f"{fmt(sp['test_end'])}** ({sp['n_test']:,} hours), data it had never seen.")
+    ui.page_head("Results", "How well it works",
+                 f"The model learned from <b>{fmt(sp['train_start'])} to {fmt(sp['train_end'])}</b> "
+                 f"({sp['n_train']:,} hours). It was then tested once on <b>{fmt(sp['test_start'])} to "
+                 f"{fmt(sp['test_end'])}</b> ({sp['n_test']:,} hours), data it had never seen.")
 
     left, right = st.columns(2, gap="large")
     with left:
-        with st.container(border=True):
-            ui.panel_title("Choosing the model",
+        with st.container(border=True, key="card_report_cv"):
+            ui.box_title("Choosing the model", i="🧪", sub=
                            "Cross-validation inside the training year only. This is what picked the winner.")
             c = st.columns(2)
             c[0].metric("Average error", f"{m['cv']['mae']:,.0f}")
@@ -30,15 +30,15 @@ def render():
             st.caption(f"The ±{m['cv']['mae_std']:,.0f} spread is mostly the seasons: early rounds are checked "
                        "on quiet winter weeks, later rounds on busy warm weeks the model hadn't seen yet.")
     with right:
-        with st.container(border=True):
-            ui.panel_title("Final test", "Run once, after the model was chosen. These are the honest numbers.")
+        with st.container(border=True, key="card_report_test"):
+            ui.box_title("Final test", "Run once, after the model was chosen. These are the honest numbers.", i="🏁")
             c = st.columns(3)
             c[0].metric("Average error", f"{m['test']['mae']:,.0f}")
             c[1].metric("RMSE", f"{m['test']['rmse']:,.0f}")
             c[2].metric("R²", f"{m['test']['r2']:.2f}")
             st.plotly_chart(charts.scatter_pred(tp), width="stretch", config=charts.NOBAR, theme=None)
 
-    st.markdown("## Every model side by side")
+    ui.section("Every model side by side", "Three tuned models and two simple baselines. Errors are in bikes per hour.")
     table = comp[["label", "kind", "cv_mae_mean", "cv_mae_std", "train_mae_mean", "mean_fit_time_s",
                   "test_mae", "test_rmse", "test_r2"]].rename(columns={
         "label": "Model", "kind": "Type", "cv_mae_mean": "CV error", "cv_mae_std": "CV spread (std)",
@@ -57,13 +57,13 @@ def render():
     st.markdown("**Settings the search chose**")
     ui.chips(meta["best_params"])
 
-    st.markdown("## The test period, hour by hour")
+    ui.section("The test period, hour by hour", "Forecast against what really happened. Use the buttons or the slider to zoom.")
     st.plotly_chart(charts.test_series(tp), width="stretch", theme=None)
 
     by_m = tp.groupby(tp.datetime.dt.month).residual.mean()
     parts = [f"{pd.Timestamp(2018, k, 1):%B} by {v:,.0f} bikes an hour" for k, v in by_m.items() if k in (10, 11)]
     if parts:
-        ui.note("The main weakness: the model forecasts too low in " + " and ".join(parts) + " on average. "
+        ui.note("<b>The main weakness:</b> the model forecasts too low in " + " and ".join(parts) + " on average. "
                 "Neither month is in the training year, and in autumn more people ride at a given temperature "
                 "than in the winter months the model learned from. Fixing this properly needs more years of "
                 "data; tuning it against the test set would just hide it.")
@@ -76,7 +76,7 @@ def render():
         st.plotly_chart(charts.mae_by_month(utils.get_csv("mae_by_month.csv")),
                         width="stretch", config=charts.NOBAR, theme=None)
 
-    st.markdown("## What the model relies on")
+    ui.section("What the model relies on", "Permutation importance: how much worse the forecast gets when one input is scrambled.")
     imp = utils.get_csv("importance.csv")
     imp["label"] = imp.feature.map(FEATURE_LABELS)
     st.plotly_chart(charts.importance(imp), width="stretch", config=charts.NOBAR, theme=None)

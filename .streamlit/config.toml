@@ -1,17 +1,20 @@
 [theme]
-base = "dark"
-primaryColor = "#3DD68C"
-backgroundColor = "#0C1D22"
-secondaryBackgroundColor = "#14303A"
-textColor = "#E6EEEA"
+base = "light"
+primaryColor = "#0F766E"
+backgroundColor = "#F3F6F7"
+secondaryBackgroundColor = "#EAF1F3"
+textColor = "#0F2A33"
 font = "sans-serif"
+baseRadius = "0.75rem"
+borderColor = "#DDE6E9"
+showWidgetBorder = true
 
 [client]
 toolbarMode = "minimal"   # hides developer menus for visitors
 
 [server]
 headless = true
-enableStaticServing = true   # serves app/static/ (self-hosted fonts) at /app/static/
+enableStaticServing = true   # serves app/static/ (self-hosted fonts, logo) at /app/static/
 
 [browser]
 gatherUsageStats = false

@@ -41,16 +41,15 @@ def _fold_info():
 
 
 def render():
-    st.markdown("# How it works")
-    st.markdown("The decisions behind the model, in plain language. Technical detail is tucked into the "
-                "expandable sections.")
+    ui.page_head("Method", "How it works", "The decisions behind the model, in plain language. Technical detail "
+                 "is tucked into the expandable sections.")
 
-    st.markdown("## Seven problems in the data")
-    cells = "".join(f'<div class="trap"><div class="h">{i + 1}. {h}</div><div class="b">{b}</div></div>'
-                    for i, (h, b) in enumerate(TRAPS))
+    ui.section("Seven problems in the data", "Each trap found while exploring the data, and how it was handled.", "01")
+    cells = "".join(f'<div class="trap"><div class="k">{i + 1}</div><div><div class="h">{h}</div>'
+                    f'<div class="b">{b}</div></div></div>' for i, (h, b) in enumerate(TRAPS))
     st.markdown(f'<div class="traps">{cells}</div>', unsafe_allow_html=True)
 
-    st.markdown("## Testing on the future, not the past")
+    ui.section("Testing on the future, not the past", num="02")
     folds, sp = _fold_info()
     st.markdown(
         "If you shuffle hourly data before splitting it, the test set ends up full of hours whose neighbours "
@@ -60,10 +59,10 @@ def render():
                 "everything up to a date (green) and is checked on the weeks right after it (blue). Press play "
                 "to watch the window grow.")
     st.plotly_chart(charts.cv_folds_animation(folds), width="stretch", theme=None)
-    ui.note("The catch: with only one year of data, the autumn test months have no earlier autumn to learn "
+    ui.note("<b>The catch:</b> with only one year of data, the autumn test months have no earlier autumn to learn "
             "from. Temperature and sunshine carry some of the season, but not all of it.")
 
-    st.markdown("## Keeping the test data clean")
+    ui.section("Keeping the test data clean", num="03")
     st.markdown(
         "Anything the model learns from data, such as the average used to scale temperature or the list of hours "
         "to encode, lives inside one scikit-learn pipeline. During tuning, that pipeline is rebuilt from scratch "
@@ -87,7 +86,7 @@ def render():
             "- **Month as a circle.** October and November never appear in training. As categories they would "
             "become blank rows; on a circle, November sits next to December, which the model has seen.")
 
-    st.markdown("## Why predict on a log scale")
+    ui.section("Why predict on a log scale", num="04")
     st.markdown(
         "Most hours are fairly quiet and a few are very busy, and the size of the errors grows with demand. "
         "Being 200 bikes off at 3,000 is fine; at 100 it isn't. So the model learns the logarithm of the count and "
