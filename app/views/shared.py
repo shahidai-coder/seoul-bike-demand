@@ -13,6 +13,7 @@ GITHUB_URL = "https://github.com/shahidai-coder/seoul-bike-demand"
 DATASET_URL = "https://archive.ics.uci.edu/dataset/560/seoul+bike+sharing+demand"
 DOI_URL = "https://doi.org/10.24432/C5F62R"
 AUTHOR = "Shahid Ali"
+PAGES: dict = {}   # filled by streamlit_app.py so pages can link to each other with st.page_link
 
 MODEL_LABELS = {"dummy_mean": "Dummy (mean)", "naive_hour_mean": "Naive hour-of-day mean",
                 "ridge": "Ridge", "random_forest": "Random Forest",
