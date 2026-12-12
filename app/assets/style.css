@@ -325,11 +325,12 @@ footer, #MainMenu { visibility: hidden; }
 [data-testid="stTopNavLinkContainer"] a, [data-testid="stHeader"] nav a { transition: background-color .2s ease, transform .15s ease; }
 [data-testid="stTopNavLinkContainer"] a:hover, [data-testid="stHeader"] nav a:hover { transform: translateY(-1px); }
 
-/* ================= theme switch button (pinned in the top bar) ================= */
-.st-key-theme_toggle { position: fixed !important; top: .62rem; right: 1.1rem; z-index: 1000001; width: auto !important; }
-.st-key-theme_toggle button { min-height: 2.4rem !important; height: 2.4rem; padding: 0 .85rem !important; border-radius: 999px !important;
+/* ================= theme switch button (in the page, above the content, right-aligned) ================= */
+.st-key-theme_toggle { margin: -1.6rem 0 -.4rem; animation: fadeUp .4s ease both; }
+.st-key-theme_toggle button { min-height: 2.3rem !important; height: 2.3rem; padding: 0 .9rem !important; border-radius: 999px !important;
   background: var(--card) !important; border: 1px solid var(--line) !important; box-shadow: var(--shadow) !important; }
-.st-key-theme_toggle button:hover { transform: rotate(-8deg) scale(1.05) !important; border-color: var(--leaf) !important; }
+.st-key-theme_toggle button:hover { transform: translateY(-1px) !important; border-color: var(--leaf) !important; }
+.st-key-theme_toggle button:hover [data-testid="stIconMaterial"] { transform: rotate(25deg); }
+.st-key-theme_toggle [data-testid="stIconMaterial"] { transition: transform .3s ease; color: var(--leaf) !important; }
 .st-key-theme_toggle button p { font-weight: 700; font-size: .85rem; color: var(--ink) !important; }
-@media (max-width: 640px) { .st-key-theme_toggle { top: .55rem; right: .6rem; } .st-key-theme_toggle button p { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

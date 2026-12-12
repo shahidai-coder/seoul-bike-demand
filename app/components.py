@@ -97,13 +97,15 @@ def inject_css():
 
 
 def theme_toggle():
-    """Pinned to the top bar by CSS. Flips the session's theme and reruns."""
+    """Flips the session's theme and reruns."""
     dark = theme_mode() == "dark"
 
     def flip():
         st.session_state["ui_theme"] = "light" if dark else "dark"
 
-    with st.container(key="theme_toggle"):
+    # Sits in the page (right-aligned above the content), not in the top bar: on Streamlit Cloud the
+    # top-right corner belongs to Streamlit's own toolbar (Share, menu…).
+    with st.container(key="theme_toggle", horizontal=True, horizontal_alignment="right"):
         st.button("Light" if dark else "Dark", icon=":material/light_mode:" if dark else ":material/dark_mode:",
                   on_click=flip)
 
