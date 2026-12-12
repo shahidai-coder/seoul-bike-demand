@@ -14,11 +14,14 @@ if str(ROOT) not in sys.path:
 import streamlit as st  # noqa: E402
 
 st.set_page_config(page_title="Seoul Bike Demand Forecaster", page_icon="🚲", layout="wide")
-st.logo(str(Path(__file__).resolve().parent / "static" / "logo.svg"), size="large")
+st.session_state.setdefault("ui_theme", "dark")   # dark by default; the toggle in the top bar flips it
+STATIC = Path(__file__).resolve().parent / "static"
+st.logo(str(STATIC / f"logo-{st.session_state['ui_theme']}.svg"), size="large")
 
 from app import components as ui, utils  # noqa: E402
 
 ui.inject_css()
+ui.theme_toggle()
 
 missing = utils.missing_files()
 if missing:
@@ -30,6 +33,7 @@ if missing:
 
 try:
     from app.views import about, home, how, predictor, report, whatif  # noqa: E402
+    from app.views import shared  # noqa: E402
     from app.views.shared import AUTHOR, DATASET_URL, GITHUB_URL, init_state  # noqa: E402
 
     utils.get_model()
@@ -40,13 +44,14 @@ except Exception as exc:  # friendly message instead of a stack trace
     st.caption(f"Details: {type(exc).__name__}: {exc}")
     st.stop()
 
-pages = [
-    st.Page(home.render, title="Overview", icon=":material/home:", url_path="home", default=True),
-    st.Page(predictor.render, title="Forecast", icon=":material/pedal_bike:", url_path="predictor"),
-    st.Page(whatif.render, title="What if", icon=":material/tune:", url_path="what-if"),
-    st.Page(report.render, title="How well it works", icon=":material/insights:", url_path="report"),
-    st.Page(how.render, title="How it works", icon=":material/schema:", url_path="how-it-works"),
-    st.Page(about.render, title="About", icon=":material/info:", url_path="about"),
-]
-st.navigation(pages, position="top").run()
+PAGES = {
+    "home": st.Page(home.render, title="Overview", icon=":material/home:", url_path="home", default=True),
+    "predictor": st.Page(predictor.render, title="Forecast", icon=":material/pedal_bike:", url_path="predictor"),
+    "whatif": st.Page(whatif.render, title="What if", icon=":material/tune:", url_path="what-if"),
+    "report": st.Page(report.render, title="How well it works", icon=":material/insights:", url_path="report"),
+    "how": st.Page(how.render, title="How it works", icon=":material/schema:", url_path="how-it-works"),
+    "about": st.Page(about.render, title="About", icon=":material/info:", url_path="about"),
+}
+shared.PAGES.update(PAGES)
+st.navigation(list(PAGES.values()), position="top").run()
 ui.footer(AUTHOR, GITHUB_URL, DATASET_URL)

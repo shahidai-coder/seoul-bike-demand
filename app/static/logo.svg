@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 48" width="250" height="48">
-  <rect x="2" y="4" width="40" height="40" rx="12" fill="#0F766E"/>
-  <circle cx="13.5" cy="29" r="5.5" fill="none" stroke="#fff" stroke-width="2.4"/>
-  <circle cx="30.5" cy="29" r="5.5" fill="none" stroke="#fff" stroke-width="2.4"/>
-  <path d="M13.5 29l5-9h8l4 9M18.5 20l3.5 9h-8.5M25 16h3" fill="none" stroke="#A7F3D0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="54" y="31" font-family="Bricolage Grotesque, Arial, sans-serif" font-weight="800" font-size="20" fill="#0F2A33">Seoul<tspan fill="#0F766E"> Bike Demand</tspan></text>
-</svg>

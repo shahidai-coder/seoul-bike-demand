@@ -1,12 +1,14 @@
 [theme]
-base = "light"
-primaryColor = "#0F766E"
-backgroundColor = "#F3F6F7"
-secondaryBackgroundColor = "#EAF1F3"
-textColor = "#0F2A33"
+# Dark is the default. Light mode is applied by the app's own toggle (see app/components.py),
+# because Streamlit can't switch its theme from code.
+base = "dark"
+primaryColor = "#2DD4BF"
+backgroundColor = "#0B1A1F"
+secondaryBackgroundColor = "#173039"
+textColor = "#E6F0F1"
 font = "sans-serif"
 baseRadius = "0.75rem"
-borderColor = "#DDE6E9"
+borderColor = "#22414B"
 showWidgetBorder = true
 
 [client]

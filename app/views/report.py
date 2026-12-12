@@ -49,7 +49,7 @@ def render():
     table[num] = table[num].round(0)
     table["Test R²"] = comp["test_r2"].round(2)
     table["Seconds to train"] = comp["mean_fit_time_s"].round(2)
-    st.dataframe(table, width="stretch", hide_index=True)
+    ui.table(table, highlight_first=True)
     st.markdown("Errors are in bikes per hour. HistGradientBoosting and Random Forest are effectively tied in "
                 "cross-validation: 0.3 bikes apart, with a spread of about 115. I kept HistGradientBoosting "
                 "because it is smaller and about nine times faster to train. Test scores for the other models are "

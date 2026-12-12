@@ -2,6 +2,7 @@ import pandas as pd
 import streamlit as st
 
 from app import charts, components as ui, utils
+from app.views.shared import PAGES
 
 # Short weather descriptions and colour accents for the example forecasts.
 EXAMPLE_STYLE = {
@@ -32,8 +33,8 @@ def render():
             "Seoul's public bikes, Ddareungi, swing from almost none on a frozen night to more than three thousand "
             "an hour on a summer evening. This app learns those swings from a year of real rentals and forecasts "
             "any hour from the date, the time and the weather.",
-            [("Try the forecaster →", "/predictor", True), ("What if…", "/what-if", False),
-             ("How well it works", "/report", False)],
+            [("Try the forecaster →", PAGES["predictor"]), ("What if…", PAGES["whatif"]),
+             ("How well it works", PAGES["report"])],
             ["🌅", "🚲", "☀️", "🌧️", "🏙️", "🕗", "❄️", "🌡️", "🚴", "📅", "🌙", "📈"])
 
     ui.kpis([
@@ -101,7 +102,7 @@ def render():
                 f'{f["total_rentals"]:,} rentals in all.</span></div>', unsafe_allow_html=True)
 
     # ---------------------------------------------------------------- the year
-    ui.section("The whole year at a glance", "Each square is one hour of the day in one month; darker means busier.")
+    ui.section("The whole year at a glance", "Each square is one hour of the day in one month.")
     left, right = st.columns([1.75, 1], gap="medium")
     with left:
         hm = utils.get_csv("train_hour_month.csv", index_col=0)
@@ -109,18 +110,20 @@ def render():
     with right:
         with st.container(border=True, key="card_home_year"):
             ui.box_title("Reading the heatmap", i="🗓️")
+            light = ui.theme_mode() == "light"
             st.markdown(
-                "Darker squares are busier hours. You can see both rush "
-                "hours as horizontal bands, the long quiet winter in pale squares, and June evenings darkest of all.\n\n"
+                f"{'Darker' if light else 'Brighter'} squares are busier hours. You can see both rush hours as "
+                f"horizontal bands, the long quiet winter in {'pale' if light else 'dark'} squares, and June "
+                f"evenings {'darkest' if light else 'brightest'} of all.\n\n"
                 "October and November are missing on purpose. They were held back to test the model, so it has "
-                "never seen autumn, and it shows: it forecasts too low for those months. The "
-                "[results page](/report) has the details.")
+                "never seen autumn, and it shows: it forecasts too low for those months.")
+            st.page_link(PAGES["report"], label="See the details on the results page", icon=":material/arrow_forward:")
 
     # ---------------------------------------------------------------- live examples
     ui.section("Four hours, forecast live",
-               "These numbers come straight from the model each time the page loads. "
-               '<a href="/predictor" target="_self">Open the forecaster</a> to change any of them.')
+               "These numbers come straight from the model each time the page loads.")
     _examples(model)
+    st.page_link(PAGES["predictor"], label="Open the forecaster to change any of them", icon=":material/arrow_forward:")
 
     # ---------------------------------------------------------------- pipeline
     ui.section("How a forecast is made", "All six steps are one saved scikit-learn object. The app hands it "
