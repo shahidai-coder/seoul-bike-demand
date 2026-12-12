@@ -2,7 +2,7 @@
 
 How many of Seoul's public bikes will be rented in a given hour? This project answers that with a scikit-learn pipeline that takes the date, the hour and the weather, tunes itself with time-aware cross-validation, and is tested once on three months it never saw. A small web app lets you try it.
 
-- **Live app:** https://seoul-bike-demand.streamlit.app
+- **Live app:** https://seoul-bike-demand-p4ai.streamlit.app
 - **GitHub:** https://github.com/shahidai-coder/seoul-bike-demand
 - **Author:** Shahid Ali
 
@@ -114,7 +114,7 @@ MAE/RMSE in bikes/hour. Baselines are untuned and evaluated identically. Test sc
 
 ## 8. Web app
 
-Built with Streamlit and Plotly, in a dark theme ("Seoul at night by the Han river") with the bike system's green as the accent. Headings are set in Bricolage Grotesque and body text in Public Sans; both fonts are self-hosted in `app/static/fonts` (SIL Open Font License), so they load the same everywhere.
+Built with Streamlit and Plotly, in a light, card-based theme: white cards on a cool grey background, teal as the main colour with sky blue and amber accents, and an icon for every input. The Forecast page keeps the result card in view while you move the sliders. Headings are set in Bricolage Grotesque and body text in Public Sans; both fonts are self-hosted in `app/static/fonts` (SIL Open Font License), so they load the same everywhere.
 
 - **Overview**: the results in plain numbers; the daily rhythm on weekdays and weekends; how rain, snow, holidays and temperature change demand (computed live from the training data); the busiest hour of the year; the hour-by-month pattern; four forecasts made live by the model; and the six steps from input to forecast.
 - **Forecast**: pick a date, hour and weather (or start from one of four examples) and the forecast updates as you go. It says how busy that hour is compared with a usual day, shows the whole day, and warns when an input is outside the training data or the month was never seen.
@@ -150,7 +150,7 @@ The trained model and results are committed, so `streamlit run` works without re
 ## 10. Repository structure
 
 ```
-.streamlit/config.toml     dark theme
+.streamlit/config.toml     light theme
 data/                      SeoulBikeData.csv + source/licence
 notebooks/01_eda.ipynb     exploration only
 src/                       config, cleaning, features, pipeline, train, evaluate
