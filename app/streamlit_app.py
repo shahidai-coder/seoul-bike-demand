@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-st.set_page_config(page_title="Seoul Bike Demand Forecaster", page_icon="🚲", layout="wide")
+st.set_page_config(page_title="Seoul Bike Demand Forecaster", page_icon=str(Path(__file__).resolve().parent / "static" / "mark.svg"), layout="wide")
 st.session_state.setdefault("ui_theme", "dark")   # dark by default; the toggle in the top bar flips it
 STATIC = Path(__file__).resolve().parent / "static"
 st.logo(str(STATIC / f"logo-{st.session_state['ui_theme']}.svg"), size="large")

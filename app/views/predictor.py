@@ -10,14 +10,10 @@ LEVEL_TEXT = {"Low": "a quiet hour", "Moderate": "an ordinary hour",
               "High": "a busy hour", "Very High": "a very busy hour, in the busiest quarter of the year"}
 
 
-PRESET_ICON = {"Sunny summer evening": "🌇", "Rainy morning commute": "🌧️", "Snowy winter morning": "❄️",
-               "Warm September afternoon": "☀️"}
-
-
 def _slider(f: str, stats: dict):
     name, unit = utils.LABELS[f]
     lo, hi = slider_bounds(f, stats)
-    st.slider(f"{ui.FIELD_ICON.get(f, '')} {name} ({unit})", lo, hi, step=STEP[f], key=f"in_{f}", format=FMT[f])
+    st.slider(f"{name} ({unit})", lo, hi, step=STEP[f], key=f"in_{f}", format=FMT[f])
 
 
 def render():
@@ -31,23 +27,23 @@ def render():
     # This compact line (shown only on narrow screens) keeps it in view.
     early = current_inputs()
     ep = int(utils.predict(model, early)[0])
-    ui.html_block(f'<div class="mobile-pred">🚲 <b>{ep:,}</b><span>bikes at {early["hour"]:02d}:00</span></div>')
+    ui.html_block(f'<div class="mobile-pred"><b>{ep:,}</b><span>bikes at {early["hour"]:02d}:00</span></div>')
 
-    st.markdown("**Quick start: load an example hour**")
+    ui.html_block('<div class="box-sub" style="margin:0 0 8px">Load an example hour</div>')
     pc = st.columns(4)
     for i, name in enumerate(utils.PRESETS):
-        pc[i].button(f"{PRESET_ICON.get(name, '')} {name}", on_click=apply_preset, args=(name,), width="stretch")
+        pc[i].button(name, on_click=apply_preset, args=(name,), width="stretch")
 
     left, right = st.columns([1.1, 1], gap="large")
     with left:
         with st.container(border=True, key="card_pred_when"):
-            ui.box_title("When", "The day and the hour you want to forecast.", i="📅")
+            ui.box_title("When", "The day and the hour you want to forecast")
             a, b = st.columns([1.2, 1], vertical_alignment="bottom")
             a.date_input("Date", key="in_date", format="DD/MM/YYYY")
-            b.toggle("🎉 Public holiday", key="in_holiday")
-            st.slider("🕒 Hour", 0, 23, key="in_hour", format="%d:00")
+            b.toggle("Public holiday", key="in_holiday")
+            st.slider("Hour", 0, 23, key="in_hour", format="%d:00")
         with st.container(border=True, key="card_pred_weather"):
-            ui.box_title("Weather", "What the forecast says for that hour.", i="🌦️")
+            ui.box_title("Weather", "What the forecast says for that hour")
             a, b = st.columns(2, gap="medium")
             with a:
                 for f in ["temperature", "wind_speed", "rainfall"]:
@@ -73,12 +69,12 @@ def render():
 
     with right:
         ui.html_block('<span class="sticky-col"></span>')
-        ui.forecast_card(f"{day:%A} {day.day} {day:%B %Y}, {inp['hour']:02d}:00", pred,
+        ui.forecast_card(f"{day:%A} {day.day} {day:%B %Y}", inp["hour"], pred,
                          LEVEL_TEXT[level][:1].upper() + LEVEL_TEXT[level][1:], css, typical, kind,
                          int(preds.sum()), int(preds.argmax()), int(preds.argmin()))
         st.plotly_chart(charts.bullet(pred, typical, meta["target_max_train"], thr), width="stretch",
                         config=charts.NOBAR, theme=None)
-        st.caption(f"Teal bar: this forecast. Amber tick: a usual {kind} at {inp['hour']:02d}:00. Shaded bands "
+        st.caption(f"Bar: this forecast. Tick: a usual {kind} at {inp['hour']:02d}:00. Shaded bands "
                    f"split all training hours into quarters: below {thr['q25']:.0f}, {thr['q25']:.0f} to "
                    f"{thr['q50']:.0f}, {thr['q50']:.0f} to {thr['q75']:.0f}, and above {thr['q75']:.0f}.")
         if st.session_state["in_auto_dew"]:
@@ -88,7 +84,7 @@ def render():
             ui.note(f"{msg}. The model has no data out there, so it just repeats its forecast for the "
                     "nearest value it has seen.")
         if mw := month_warning(meta, inp["date"]):
-            ui.note(mw, i="🍂")
+            ui.note(mw)
 
     ui.section("The whole day", "Your weather held fixed for all 24 hours. Use it to see the shape of the day, "
                "not exact numbers for each hour; real weather never stays the same.")

@@ -9,15 +9,15 @@ SWEEPABLE = ["temperature", "hour", "humidity", "rainfall", "solar_radiation", "
 
 def _scenario(tag: str, stats: dict):
     with st.container(border=True, key=f"card_whatif_{tag}"):
-        ui.box_title(f"Day {tag}", i="🅰️" if tag == "A" else "🅱️")
-        a, b = st.columns(2)
-        a.date_input("📅 Date", key=f"{tag}_date", format="DD/MM/YYYY")
-        b.toggle("🎉 Public holiday", key=f"{tag}_holiday")
-        st.slider("🕒 Hour", 0, 23, key=f"{tag}_hour", format="%d:00")
-        st.slider("🌡️ Temperature (°C)", -20.0, 40.0, step=0.5, key=f"{tag}_temperature", format="%.1f")
-        st.slider("💧 Humidity (%)", 0, 100, key=f"{tag}_humidity")
-        st.slider("🌧️ Rainfall (mm)", 0.0, 35.0, step=0.5, key=f"{tag}_rainfall", format="%.1f")
-        st.slider("☀️ Sunshine, as solar radiation (MJ/m²)", 0.0, 3.5, step=0.05, key=f"{tag}_solar_radiation",
+        ui.box_title(f"Day {tag}")
+        a, b = st.columns(2, vertical_alignment="bottom")
+        a.date_input("Date", key=f"{tag}_date", format="DD/MM/YYYY")
+        b.toggle("Public holiday", key=f"{tag}_holiday")
+        st.slider("Hour", 0, 23, key=f"{tag}_hour", format="%d:00")
+        st.slider("Temperature (°C)", -20.0, 40.0, step=0.5, key=f"{tag}_temperature", format="%.1f")
+        st.slider("Humidity (%)", 0, 100, key=f"{tag}_humidity")
+        st.slider("Rainfall (mm)", 0.0, 35.0, step=0.5, key=f"{tag}_rainfall", format="%.1f")
+        st.slider("Sunshine, as solar radiation (MJ/m²)", 0.0, 3.5, step=0.05, key=f"{tag}_solar_radiation",
                   format="%.2f")
     ss = st.session_state
     inp = {k: ss[f"{tag}_{k}"] for k in
@@ -33,13 +33,13 @@ def render():
     meta, model = utils.get_meta(), utils.get_model()
     stats = meta["feature_stats_train"]
 
-    ui.page_head("What if", "What if…?", "Change one thing and see how the forecast responds.")
+    ui.page_head("What if", "What if", "Change one thing and see how the forecast responds.")
 
     ui.section("One input at a time", "Everything else stays as you set it on the Forecast page. The input moves "
                "across the full range seen in the training data, and the model is asked again at every step.", "01")
     base = current_inputs()
     feat = st.segmented_control("Which input should change?", SWEEPABLE, default="temperature", key="sweep_feat",
-                                format_func=lambda f: f"{ui.FIELD_ICON.get(f, '')} {utils.LABELS[f][0]}")
+                                format_func=lambda f: utils.LABELS[f][0])
     feat = feat or "temperature"
     grid, preds = utils.sweep(model, base, feat, stats)
     cur = base.get(feat)
@@ -49,10 +49,10 @@ def render():
     st.plotly_chart(charts.sweep_curve(grid, preds, name, unit, cur), width="stretch", config=charts.NOBAR, theme=None)
     lo_i, hi_i = int(preds.argmin()), int(preds.argmax())
     ui.kpis([
-        ("📉", f"{preds.min():,}", f"lowest forecast, at {name.lower()} {grid[lo_i]:.1f} {unit}"),
-        ("📈", f"{preds.max():,}", f"highest forecast, at {name.lower()} {grid[hi_i]:.1f} {unit}"),
-        ("↔️", f"{preds.max() - preds.min():,}", "bikes an hour between the two"),
-        ("🎚️", f"{cur:.1f}", f"your current setting ({unit})"),
+        (f"{preds.min():,}", f"lowest forecast, at {name.lower()} {grid[lo_i]:.1f} {unit}"),
+        (f"{preds.max():,}", f"highest forecast, at {name.lower()} {grid[hi_i]:.1f} {unit}"),
+        (f"{preds.max() - preds.min():,}", "bikes an hour between the two"),
+        (f"{cur:.1f}", f"your current setting ({unit})"),
     ])
     st.caption(f"The forecast ranges from **{preds.min():,}** bikes an hour ({name.lower()} {grid[lo_i]:.1f} {unit}) "
                 f"to **{preds.max():,}** ({grid[hi_i]:.1f} {unit}). The line moves in steps because the model is "
