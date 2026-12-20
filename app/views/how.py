@@ -8,8 +8,8 @@ from src.config import RESULTS_DIR
 
 TRAPS = [
     ("The listed target is wrong",
-     "The dataset's own metadata names <i>Functioning Day</i> as the thing to predict. The real target is "
-     "<i>Rented Bike Count</i>, so I read the raw file and set it myself."),
+     "The dataset's own metadata names <code>Functioning Day</code> as the thing to predict. The real target is "
+     "<code>Rented Bike Count</code>, so I read the raw file and set it myself."),
     ("The file isn't UTF-8",
      "The header's degree sign is stored as a single Latin-1 byte, which breaks the default reader. Reading it "
      "as Latin-1 fixes that, and the columns are renamed to plain snake_case."),
@@ -56,8 +56,8 @@ def render():
         "the model already studied, and the score looks far better than it really is. So the last fifth of the "
         f"year ({pd.Timestamp(sp['test_start']).day} {pd.Timestamp(sp['test_start']):%B} onwards) was locked away until the very end.")
     st.markdown("Inside the training year, the model was tuned in five rounds. Each round learns from "
-                "everything up to a date (green) and is checked on the weeks right after it (blue). Press play "
-                "to watch the window grow.")
+                "everything up to a date (grey) and is checked on the weeks right after it (green). The held-back "
+                "test months are in amber. Press play to watch the window grow.")
     st.plotly_chart(charts.cv_folds_animation(folds), width="stretch", theme=None)
     ui.note("<b>The catch:</b> with only one year of data, the autumn test months have no earlier autumn to learn "
             "from. Temperature and sunshine carry some of the season, but not all of it.")

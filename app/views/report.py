@@ -21,8 +21,8 @@ def render():
     left, right = st.columns(2, gap="large")
     with left:
         with st.container(border=True, key="card_report_cv"):
-            ui.box_title("Choosing the model", i="🧪", sub=
-                           "Cross-validation inside the training year only. This is what picked the winner.")
+            ui.box_title("Choosing the model",
+                         "Cross-validation inside the training year only. This is what picked the winner.")
             c = st.columns(2)
             c[0].metric("Average error", f"{m['cv']['mae']:,.0f}")
             c[1].metric("RMSE", f"{m['cv']['rmse']:,.0f}")
@@ -31,7 +31,7 @@ def render():
                        "on quiet winter weeks, later rounds on busy warm weeks the model hadn't seen yet.")
     with right:
         with st.container(border=True, key="card_report_test"):
-            ui.box_title("Final test", "Run once, after the model was chosen. These are the honest numbers.", i="🏁")
+            ui.box_title("Final test", "Run once, after the model was chosen, on three months it never saw")
             c = st.columns(3)
             c[0].metric("Average error", f"{m['test']['mae']:,.0f}")
             c[1].metric("RMSE", f"{m['test']['rmse']:,.0f}")
