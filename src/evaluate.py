@@ -134,33 +134,9 @@ def main():
         {k: meta[k] for k in ["model_name", "cv", "test", "baselines_test",
                               "improvement_vs_naive_pct", "rows_modelled", "split"]}, indent=2))
 
-    # ---------------- static figures for the README
-    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-    teal, amber = "#0B7A53", "#C98300"  # app palette: Seoul bike green, amber
-    fig, ax = plt.subplots(figsize=(12, 3.5))
-    ax.plot(out.datetime, out.actual, lw=.7, color="#2C64A6", label="actual")
-    ax.plot(out.datetime, out.predicted, lw=.7, color=teal, label="predicted")
-    ax.set_title(f"Test period: actual vs predicted ({best_name}, MAE {best_test['mae']:.0f})")
-    ax.legend(); fig.tight_layout(); fig.savefig(FIGURES_DIR / "test_actual_vs_pred.png", dpi=120); plt.close(fig)
-
-    fig, ax = plt.subplots(figsize=(5, 5))
-    ax.scatter(out.actual, out.predicted, s=4, alpha=.35, color=teal)
-    lim = [0, max(out.actual.max(), out.predicted.max())]
-    ax.plot(lim, lim, "--", color=amber); ax.set_xlabel("actual"); ax.set_ylabel("predicted")
-    ax.set_title("Predicted vs actual (test)"); fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "pred_vs_actual.png", dpi=120); plt.close(fig)
-
-    fig, ax = plt.subplots(figsize=(7, 3.5))
-    c = comp.sort_values("cv_mae_mean", ascending=False)
-    ax.barh(c.model, c.cv_mae_mean, xerr=c.cv_mae_std, color=[teal if s else "#B5C3BB" for s in c.selected])
-    ax.set_xlabel("CV MAE (bikes/hour) ± std"); fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "model_comparison.png", dpi=120); plt.close(fig)
-
-    fig, ax = plt.subplots(figsize=(7, 3.5))
-    i2 = imp.iloc[::-1]
-    ax.barh(i2.feature, i2.importance_mean, xerr=i2.importance_std, color=teal)
-    ax.set_xlabel("increase in test MAE when shuffled"); fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "permutation_importance.png", dpi=120); plt.close(fig)
+    # ---------------- static figures for the README (styled like the app, see src/figures.py)
+    from src.figures import save_all
+    save_all(out, comp, imp, best_name, best_test["mae"])
     print("\nSaved results/*.csv, metrics.json, model_meta.json, figures/*.png")
 
 
