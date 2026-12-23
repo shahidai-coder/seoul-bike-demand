@@ -278,9 +278,3 @@ footer, #MainMenu { visibility: hidden; }
 /* page links outside the hero: quiet, in the ink ramp */
 [data-testid="stPageLink"] a p, [data-testid="stPageLink"] a span { color: var(--ink-soft) !important; }
 [data-testid="stPageLink"] a:hover p, [data-testid="stPageLink"] a:hover span { color: var(--ink) !important; }
-
-
-/* Phones: slightly smaller figures so a five-digit total stays on one line */
-@media (max-width: 640px) {
-  .mini .v { font-size: ____; }
-}
