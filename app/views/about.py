@@ -7,7 +7,8 @@ from app.views.shared import AUTHOR, DATASET_URL, DOI_URL, GITHUB_URL
 def render():
     meta = utils.get_meta()
     ui.page_head("About", "About this project",
-                 f"I'm {AUTHOR}. I built this as a university project: an end-to-end scikit-learn pipeline, tuned "
+                 f"A university group project by {AUTHOR}: Shahid Ali, Muhammad Azeem and Muhammad Abdullah. "
+                 "It is an end-to-end scikit-learn pipeline, tuned "
                  "with cross-validation and tested once on data held back for the purpose.")
 
     a, b = st.columns(2, gap="medium")

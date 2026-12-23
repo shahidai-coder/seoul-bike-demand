@@ -4,13 +4,18 @@ How many of Seoul's public bikes will be rented in a given hour? This project an
 
 - **Live app:** https://seoul-bike-demand-p4ai.streamlit.app
 - **GitHub:** https://github.com/shahidai-coder/seoul-bike-demand
-- **Author:** Shahid Ali
+- **Team:** Neural Avengers
 
 > Free Streamlit apps fall asleep when nobody visits. If the page shows a wake-up button, press it and give it a minute.
 
 ![Home page](results/figures/app_home.png)
 
 ---
+
+## Team
+
+**Neural Avengers:** Shahid Ali, Muhammad Azeem and Muhammad Abdullah. This is a university group project.
+Most commits were made from Shahid's account.
 
 ## 1. Problem
 
