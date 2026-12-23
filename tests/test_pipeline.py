@@ -54,3 +54,11 @@ def test_app_utils_predict_every_preset():
         assert p.shape == (1,) and p[0] >= 0, name
         day = utils.predict_day(model, preset)
         assert day.shape == (24,) and (day >= 0).all(), name
+
+
+def test_rain_lowers_the_evening_forecast(df):
+    import joblib
+    model = joblib.load(MODEL_PATH)
+    evening = df[(df["hour"] == 18) & (df["rainfall"] == 0)][RAW_FEATURES]
+    rainy = evening.assign(rainfall=5.0)   # change only the rain
+    assert model.predict(rainy).mean() < model.predict(evening).mean()
