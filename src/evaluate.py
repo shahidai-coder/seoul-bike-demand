@@ -13,7 +13,6 @@ import json
 import joblib
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import sklearn
@@ -22,7 +21,7 @@ from sklearn.inspection import permutation_importance
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 
 from src.cleaning import load_clean
-from src.config import (FIGURES_DIR, META_PATH, MODEL_PATH, RANDOM_STATE, RAW_FEATURES,
+from src.config import (META_PATH, MODEL_PATH, RANDOM_STATE, RAW_FEATURES,
                         RESULTS_DIR, TARGET, TUNED_DIR, WEATHER_COLS)
 from src.pipeline import HourMeanBaseline
 from src.train import chronological_split
