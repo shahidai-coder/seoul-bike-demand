@@ -147,7 +147,7 @@ pip install -r requirements.txt
 python -m src.train        # ~5 min: baselines + 3 randomized searches (TRAIN only)
 python -m src.evaluate     # one test evaluation, saves results/ and models/model_meta.json
 streamlit run app/streamlit_app.py
-pytest                     # 4 tests
+pytest                     # 15 tests
 ```
 
 The trained model and results are committed, so `streamlit run` works without retraining. To re-run the EDA notebook: `pip install jupyter` then open `notebooks/01_eda.ipynb`.
@@ -164,7 +164,7 @@ results/                   cv_results_*.csv, model_comparison.csv, metrics.json,
                            importance.csv, residuals_by_hour.csv, mae_by_month.csv, figures/
 app/                       streamlit_app.py, views/, components.py, charts.py, utils.py,
                            assets/style.css, static/fonts/
-tests/test_pipeline.py
+tests/                     test_pipeline.py (split, model, presets), test_cleaning.py, test_inputs.py
 ```
 
 ## Citation
