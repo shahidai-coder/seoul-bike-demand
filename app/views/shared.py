@@ -1,4 +1,4 @@
-"""Constants and session-state helpers shared by several pages."""
+"""Constants and session state used by several pages."""
 from __future__ import annotations
 
 import datetime as dt
@@ -30,8 +30,7 @@ FMT = {"temperature": "%.1f", "humidity": "%.0f", "wind_speed": "%.1f", "visibil
        "dew_point_temperature": "%.1f", "solar_radiation": "%.2f", "rainfall": "%.1f", "snowfall": "%.1f"}
 STEP = {"temperature": 0.5, "humidity": 1.0, "wind_speed": 0.1, "visibility": 10.0,
         "dew_point_temperature": 0.5, "solar_radiation": 0.05, "rainfall": 0.5, "snowfall": 0.1}
-# Physical limits for slider bounds (sliders extend a bit beyond the training
-# range so the out-of-range warning can actually be triggered).
+# slider limits, a bit wider than the training data so the warning can show
 PHYSICAL = {"humidity": (0, 100), "wind_speed": (0, None), "visibility": (0, 2000),
             "solar_radiation": (0, None), "rainfall": (0, None), "snowfall": (0, None)}
 
@@ -50,10 +49,8 @@ def slider_bounds(field: str, stats: dict) -> tuple[float, float]:
 
 
 def init_state(meta: dict):
-    """Runs once per session. Starts from a realistic preset rather than raw
-    training medians: medians mix day and night (median solar radiation is
-    0.02 MJ/m², i.e. night-time), which would be an odd first impression.
-    Slider RANGES still come from the training data in model_meta.json."""
+    """Set the starting inputs once per session.
+    Uses a preset, since medians mix day and night and give odd weather."""
     if st.session_state.get("_init"):
         return
     stats = meta["feature_stats_train"]
@@ -71,7 +68,7 @@ def init_state(meta: dict):
 
 
 def apply_preset(name: str):
-    """on_click callback: fills the predictor inputs, then a toast confirms."""
+    """Button callback: load a preset and show a toast."""
     p = utils.PRESETS[name]
     st.session_state["in_date"] = p["date"]
     st.session_state["in_hour"] = p["hour"]

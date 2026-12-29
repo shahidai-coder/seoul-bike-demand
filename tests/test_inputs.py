@@ -1,4 +1,4 @@
-"""Checks for the input helpers in app/utils.py."""
+"""Tests for the helpers in app/utils.py."""
 import sys
 from pathlib import Path
 

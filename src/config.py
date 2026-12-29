@@ -1,12 +1,10 @@
-"""Central configuration: paths, constants, and column lists.
+"""Paths, constants and column lists.
 
-Every path is built from this file's location (pathlib), never from the
-current working directory, so the code works the same whether it is run
-from the repo root, from `app/`, or on Streamlit Community Cloud.
+Paths start from this file, so it does not matter where the code is run from.
 """
 from pathlib import Path
 
-# ---------------------------------------------------------------- paths
+# paths
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 RAW_CSV = DATA_DIR / "SeoulBikeData.csv"
@@ -18,15 +16,14 @@ META_PATH = MODELS_DIR / "model_meta.json"
 SPLIT_PATH = RESULTS_DIR / "split_info.json"
 TUNED_DIR = MODELS_DIR / "_tuned"  # intermediate per-model fits (git-ignored)
 
-# ---------------------------------------------------------------- constants
+# constants
 RANDOM_STATE = 42
 TEST_FRACTION = 0.20   # last 20% of rows (chronological) = held-out test set
 CV_SPLITS = 5          # TimeSeriesSplit folds
 N_ITER = 35            # RandomizedSearchCV candidates per model
 
-# ---------------------------------------------------------------- columns
-# Raw CSV header -> clean snake_case. Header uses a Latin-1 degree sign (0xB0),
-# which is why the file is read with encoding="latin-1" in cleaning.py.
+# columns
+# original header -> our names
 RENAME_MAP = {
     "Date": "date",
     "Rented Bike Count": "rented_bike_count",
@@ -46,15 +43,13 @@ RENAME_MAP = {
 
 TARGET = "rented_bike_count"
 
-# Raw inputs the pipeline (and therefore the web app) receives.
-# `seasons` is NOT here: it is a deterministic function of month, which the
-# pipeline derives from `date` (see features.py) - keeping both is redundant.
+# what the pipeline and the app take in (no season, the month covers it)
 WEATHER_COLS = [
     "temperature", "humidity", "wind_speed", "visibility",
     "dew_point_temperature", "solar_radiation", "rainfall", "snowfall",
 ]
 RAW_FEATURES = ["date", "hour", *WEATHER_COLS, "holiday"]
 
-# Columns AFTER add_time_features (what the ColumnTransformer sees).
+# columns after add_time_features
 NUMERIC_COLS = [*WEATHER_COLS, "month_sin", "month_cos", "is_weekend"]
 CATEGORICAL_COLS = ["hour", "day_of_week", "holiday"]

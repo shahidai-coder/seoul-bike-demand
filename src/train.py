@@ -1,10 +1,9 @@
-"""Phases 3 & 5 - chronological split, baselines, and cross-validated tuning.
+"""Split the data, run the baselines and tune the models.
 
-Run:  python -m src.train          (re-uses cached per-model searches)
-      python -m src.train --force  (re-runs every search)
+python -m src.train          uses saved searches if they exist
+python -m src.train --force  runs every search again
 
-The TEST set is never used here. It is only written out as split boundaries
-so that evaluate.py can touch it exactly once.
+The test set is not used in this file, only its dates are saved.
 """
 from __future__ import annotations
 
@@ -26,17 +25,14 @@ from src.config import (CV_SPLITS, MODEL_PATH, MODELS_DIR, N_ITER, RANDOM_STATE,
                         RESULTS_DIR, SPLIT_PATH, TARGET, TEST_FRACTION, TUNED_DIR)
 from src.pipeline import HourMeanBaseline, build_pipeline
 
-# Two metrics are tracked; MAE is the selection metric (refit="mae").
-# MAE is in bikes/hour, easy to explain, and less dominated by a few extreme
-# peak hours than RMSE. RMSE is reported alongside to show big misses.
+# MAE picks the model, RMSE is there to show the big misses
 SCORING = {"mae": "neg_mean_absolute_error", "rmse": "neg_root_mean_squared_error"}
 
 
 def chronological_split(df: pd.DataFrame, test_fraction: float = TEST_FRACTION):
-    """Last ~20% of rows = test. NEVER shuffled (Trap 5: lag-1 autocorr ~0.9).
+    """Last 20% of the rows are the test set, without shuffling.
 
-    The 80% cut is snapped forward to the next midnight so no calendar day is
-    split between train and test.
+    The cut moves to the next midnight so one day is never in both parts.
     """
     df = df.sort_values(["date", "hour"], kind="mergesort").reset_index(drop=True)
     cut_date = df.loc[int(len(df) * (1 - test_fraction)), "date"].normalize()
@@ -48,7 +44,7 @@ def chronological_split(df: pd.DataFrame, test_fraction: float = TEST_FRACTION):
 
 
 def model_specs():
-    """Candidate models and search spaces (names verified against get_params())."""
+    """Models to try and their search ranges."""
     p = "regressor__model__"
     return {
         "ridge": (Ridge(), {p + "alpha": loguniform(1e-3, 1e3)}),
@@ -76,7 +72,7 @@ def summarise(name, kind, mae_te, mae_tr, rmse_te, fit_time, params=None):
         "cv_mae_mean": float(np.mean(mae_te)), "cv_mae_std": float(np.std(mae_te)),
         "cv_rmse_mean": float(np.mean(rmse_te)), "cv_rmse_std": float(np.std(rmse_te)),
         "train_mae_mean": float(np.mean(mae_tr)),
-        # gap = CV MAE - train MAE; large gap => overfitting
+        # a big gap means overfitting
         "overfit_gap": float(np.mean(mae_te) - np.mean(mae_tr)),
         "mean_fit_time_s": float(fit_time),
         "best_params": json.dumps(params) if params else "",
@@ -98,8 +94,7 @@ def main(force: bool = False):
         "n_train": len(train), "n_test": len(test),
     }, indent=2))
 
-    # Expanding-window CV: fold k trains on the first k blocks, validates on
-    # the next block - validation data is always in the FUTURE of its training data.
+    # each fold trains on the past and validates on the block after it
     cv = TimeSeriesSplit(n_splits=CV_SPLITS)
     folds = []
     for i, (tr, va) in enumerate(cv.split(X_train)):
@@ -113,7 +108,7 @@ def main(force: bool = False):
     SPLIT_PATH.write_text(json.dumps(split_info, indent=2))
 
     rows = []
-    # ---- baselines: no tuning, same CV, raw target (no log transform needed)
+    # baselines, no tuning
     for name, est in [("dummy_mean", DummyRegressor(strategy="mean")),
                       ("naive_hour_mean", HourMeanBaseline())]:
         r = cross_validate(est, X_train, y_train, cv=cv, scoring=SCORING, return_train_score=True)
@@ -121,7 +116,7 @@ def main(force: bool = False):
                               -r["test_rmse"], r["fit_time"].mean()))
         print(f"[baseline] {name:24s} CV MAE {rows[-1]['cv_mae_mean']:.1f} ± {rows[-1]['cv_mae_std']:.1f}")
 
-    # ---- tuned candidates
+    # tuned models
     for name, (model, space) in model_specs().items():
         cache = TUNED_DIR / f"{name}.joblib"
         if cache.exists() and not force:
@@ -158,7 +153,7 @@ def main(force: bool = False):
     with pd.option_context("display.width", 200, "display.max_columns", 20):
         print("\n", table.drop(columns=["best_params"]).round(1).to_string(index=False))
 
-    # ---- selection: lowest CV MAE among tuned models. Test set NOT consulted.
+    # lowest CV MAE wins
     best = table[table.kind == "tuned"].iloc[0]
     search = joblib.load(TUNED_DIR / f"{best.model}.joblib")
     pipe = search.best_estimator_  # refit on the full TRAIN set by RandomizedSearchCV

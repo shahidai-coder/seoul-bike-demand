@@ -5,7 +5,7 @@ from app import charts, components as ui, utils
 from app.views.shared import (FMT, STEP, apply_preset, current_inputs, month_warning,
                               slider_bounds)
 
-# Bands are the quartiles of all training hours (see the caption under the bar).
+# quartiles of the training hours
 LEVEL_TEXT = {"Low": "a quiet hour", "Moderate": "an ordinary hour",
               "High": "a busy hour", "Very High": "a very busy hour, in the busiest quarter of the year"}
 
@@ -23,8 +23,7 @@ def render():
     ui.page_head("Forecast", "Forecast an hour",
                  "Set the day and the weather, or load an example. The forecast updates as you move anything.")
 
-    # Phones stack the columns, so the result would sit below every slider.
-    # This compact line (shown only on narrow screens) keeps it in view.
+    # on phones the result ends up below all the sliders, so repeat it here
     early = current_inputs()
     ep = int(utils.predict(model, early)[0])
     ui.html_block(f'<div class="mobile-pred"><b>{ep:,}</b><span>bikes at {early["hour"]:02d}:00</span></div>')

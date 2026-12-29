@@ -1,10 +1,9 @@
-"""Phase 6 - the ONE evaluation on the held-out test set, plus app artifacts.
+"""Score the chosen model on the test set and save the files the app needs.
 
 Run after src.train:  python -m src.evaluate
 
-Model selection already happened in train.py using CV only. Here the test set
-is used exactly once to report final performance. Other models' test scores
-are reported for context, but they cannot change the (already saved) choice.
+The model was already picked by cross-validation. The other models are scored
+here only for comparison.
 """
 from __future__ import annotations
 
@@ -41,11 +40,11 @@ def main():
     best_name = json.loads((RESULTS_DIR / "selection.json").read_text())["best_model"]
     pipe = joblib.load(MODEL_PATH)
 
-    # ---------------- the single test evaluation of the selected model
+    # score the chosen model
     pred = np.clip(pipe.predict(X_te), 0, None)  # counts cannot be negative
     best_test = metrics(y_te, pred)
 
-    # Context: baselines (fit on train) + other tuned candidates, same test set.
+    # baselines and the other tuned models on the same rows
     test_rows = {best_name: best_test}
     for name, est in [("dummy_mean", DummyRegressor(strategy="mean")),
                       ("naive_hour_mean", HourMeanBaseline())]:
@@ -74,7 +73,7 @@ def main():
         print(comp[["model", "cv_mae_mean", "cv_mae_std", "test_mae", "test_rmse", "test_r2", "selected"]]
               .round(3).to_string(index=False))
 
-    # ---------------- data files for the web app
+    # files for the app
     out = pd.DataFrame({"datetime": test["date"] + pd.to_timedelta(test["hour"], unit="h"),
                         "hour": test["hour"], "actual": y_te, "predicted": pred.round(1)})
     out["residual"] = out["actual"] - out["predicted"]
@@ -88,9 +87,7 @@ def main():
                                       mean_actual=("actual", "mean"), n=("actual", "size")).reset_index())
     by_month.to_csv(RESULTS_DIR / "mae_by_month.csv", index=False)
 
-    # Permutation importance on TEST, at the level of RAW inputs: shuffling
-    # `date` scrambles month/day_of_week/is_weekend together - which is how a
-    # user of the app thinks about it.
+    # shuffling the raw date moves month, weekday and weekend together
     pi = permutation_importance(pipe, X_te, y_te, n_repeats=10, random_state=RANDOM_STATE,
                                 scoring="neg_mean_absolute_error", n_jobs=-1)
     imp = (pd.DataFrame({"feature": RAW_FEATURES, "importance_mean": pi.importances_mean,
@@ -100,7 +97,7 @@ def main():
     print("\nPermutation importance (increase in test MAE, bikes/hour):")
     print(imp.round(1).to_string(index=False))
 
-    # Training-data aggregates for app charts (train only - no test info).
+    # training data only
     tr = train.assign(month=train.date.dt.month, is_weekend=(train.date.dt.dayofweek >= 5).astype(int))
     tr.pivot_table(index="hour", columns="month", values=TARGET, aggfunc="mean").round(1) \
       .to_csv(RESULTS_DIR / "train_hour_month.csv")
@@ -122,7 +119,7 @@ def main():
         "rows_modelled": int(len(df)),
         "feature_stats_train": feat_stats,
         "holiday_values": sorted(train["holiday"].unique().tolist()),
-        # Months present in TRAIN: the app warns when a chosen date falls outside them.
+        # the app warns about months that are not in here
         "train_months": sorted(int(m) for m in train["date"].dt.month.unique()),
         "target_max_train": float(y_tr.max()),
         "demand_level_thresholds": {"q25": float(q[0.25]), "q50": float(q[0.5]), "q75": float(q[0.75])},
@@ -133,7 +130,7 @@ def main():
         {k: meta[k] for k in ["model_name", "cv", "test", "baselines_test",
                               "improvement_vs_naive_pct", "rows_modelled", "split"]}, indent=2))
 
-    # ---------------- static figures for the README (styled like the app, see src/figures.py)
+    # README figures
     from src.figures import save_all
     save_all(out, comp, imp, best_name, best_test["mae"])
     print("\nSaved results/*.csv, metrics.json, model_meta.json, figures/*.png")

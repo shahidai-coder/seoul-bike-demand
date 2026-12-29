@@ -1,8 +1,7 @@
-"""Entry point: `streamlit run app/streamlit_app.py`.
+"""Run with: streamlit run app/streamlit_app.py
 
-Streamlit puts app/ on sys.path; we add the repo root as well so that both
-`src` (needed to unpickle the pipeline's add_time_features) and the `app`
-package import the same way locally, in tests and on Streamlit Cloud.
+Streamlit only adds app/ to sys.path. The repo root is needed too, because
+the saved model imports src.features when it is loaded.
 """
 import sys
 from pathlib import Path

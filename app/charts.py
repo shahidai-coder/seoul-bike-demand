@@ -1,8 +1,4 @@
-"""All Plotly figures share one template so every chart matches the app.
-
-Colours follow the light/dark switch: each chart reads the palette for the
-current session when it is drawn (see `C` and `themed`).
-"""
+"""Plotly figures for the app. Colours come from the current light/dark theme."""
 from __future__ import annotations
 
 import functools
@@ -14,8 +10,7 @@ import streamlit as st
 
 FONT = "Public Sans, system-ui, sans-serif"
 
-# One accent per chart (the Ddareungi green). Everything else sits in neutral steps of the ink ramp.
-# AMBER only marks the held-out test months, the one place a second hue carries meaning.
+# green is the only accent; amber just marks the held-out test months
 PALETTES = {
     "light": dict(
         INK="#17181B", INK_SOFT="#4D5159", MUTED="#6B6F78", RULE="#D6D8DC",
@@ -40,7 +35,7 @@ def mode() -> str:
 
 
 class _Palette:
-    """`C.GREEN` etc. resolve to the current session's theme at draw time."""
+    """Looks up colours when a chart is drawn, so C.GREEN follows the theme."""
     def __getattr__(self, name):
         return PALETTES[mode()][name]
 
@@ -74,7 +69,7 @@ pio.templates["seoul"] = TEMPLATES["light"]
 
 
 def themed(fn):
-    """Apply the current theme's template to a chart function's figure."""
+    """Decorator: puts the current theme on the returned figure."""
     @functools.wraps(fn)
     def wrapper(*a, **kw):
         fig = fn(*a, **kw)
@@ -89,7 +84,7 @@ NOBAR = {"displayModeBar": False}
 
 @themed
 def heatmap(hm: pd.DataFrame) -> go.Figure:
-    # Chronological order of the training year: Dec 2017 first, then Jan..Sep 2018.
+    # training year in order, Dec 2017 first
     cols = sorted((int(c) for c in hm.columns), key=lambda m: (m < 12, m))
     hm = hm[[str(c) for c in cols]] if str(cols[0]) in hm.columns else hm[cols]
     fig = go.Figure(go.Heatmap(
@@ -108,7 +103,7 @@ def heatmap(hm: pd.DataFrame) -> go.Figure:
 
 @themed
 def bullet(value: int, typical: float, axis_max: float, thresholds: dict) -> go.Figure:
-    """Prediction as a bar, typical demand as a tick, demand bands behind it."""
+    """Forecast as a bar, usual demand as a tick, demand bands behind."""
     fig = go.Figure(go.Indicator(
         mode="gauge", value=value,
         gauge=dict(
@@ -188,7 +183,7 @@ def model_bars(comp: pd.DataFrame) -> go.Figure:
 
 @themed
 def test_series(tp: pd.DataFrame) -> go.Figure:
-    # Re-index to every hour so outage gaps show as breaks, not straight lines.
+    # one row per hour, so outages show as gaps in the line
     full = tp.set_index("datetime").reindex(pd.date_range(tp.datetime.min(), tp.datetime.max(), freq="h"))
     fig = go.Figure()
     fig.add_scatter(x=full.index, y=full.actual, name="actual", line=dict(color=C.ACTUAL, width=1),
@@ -260,7 +255,7 @@ def importance(imp: pd.DataFrame) -> go.Figure:
 
 @themed
 def cv_folds_animation(fold_info: list[dict]) -> go.Figure:
-    """Step through expanding-window TimeSeriesSplit, then the final test block."""
+    """Animates the TimeSeriesSplit folds, then the test block."""
     test = fold_info[0]["test"]
 
     def bars(k):
@@ -301,10 +296,10 @@ def cv_folds_animation(fold_info: list[dict]) -> go.Figure:
     return fig
 
 
-# ---------------------------------------------------------------- overview charts
+# overview charts
 @themed
 def day_rhythm(typical: dict) -> go.Figure:
-    """Average weekday vs weekend demand by hour (training data)."""
+    """Average demand by hour, weekday vs weekend."""
     h = list(range(24))
     fig = go.Figure()
     fig.add_scatter(x=h, y=typical["weekday"], name="weekdays", mode="lines",
@@ -327,7 +322,7 @@ def day_rhythm(typical: dict) -> go.Figure:
 
 @themed
 def temperature_effect(bins: pd.DataFrame) -> go.Figure:
-    """Average rentals per 3 °C temperature band (training data)."""
+    """Average rentals per 3 °C band."""
     best = bins.loc[bins["mean"].idxmax()]
     fig = go.Figure(go.Bar(
         x=bins["mid"], y=bins["mean"], width=2.6, customdata=bins["n"],

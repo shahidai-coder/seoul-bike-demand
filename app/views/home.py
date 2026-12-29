@@ -4,7 +4,7 @@ import streamlit as st
 from app import charts, components as ui, utils
 from app.views.shared import PAGES
 
-# Short weather descriptions for the example forecasts.
+# weather text for the examples
 EXAMPLE_COND = {
     "Sunny summer evening": "27 °C and dry, a Friday in June",
     "Rainy morning commute": "22 °C with 5 mm of rain, a Tuesday in July",
@@ -14,7 +14,7 @@ EXAMPLE_COND = {
 
 
 def _examples(model):
-    """The four presets as a ranked list: hour stamp, name, a thin bar, the forecast."""
+    """The four presets, busiest first."""
     rows = [(name, p, int(utils.predict(model, p)[0])) for name, p in utils.PRESETS.items()]
     rows.sort(key=lambda r: -r[2])
     top = max(r[2] for r in rows) or 1
@@ -31,7 +31,7 @@ def render():
     f = utils.get_overview_facts()
     naive = m["baselines_test"]["naive_hour_mean"]["mae"]
 
-    # The hero's visual is the product itself: a live forecast for one of the example hours.
+    # live forecast for one of the example hours
     ex_name = "Sunny summer evening"
     ex = utils.PRESETS[ex_name]
     ex_day = [int(v) for v in utils.predict_day(model, ex)]
@@ -51,7 +51,7 @@ def render():
         (f"{m['rows_modelled']:,}", "hours of real rentals, Dec 2017 to Nov 2018"),
     ])
 
-    # ---------------------------------------------------------------- the daily rhythm
+    # the daily rhythm
     ui.section("The rhythm of a day", "Average rentals by hour on weekdays and weekends.")
     left, right = st.columns([2.2, 1], gap="medium")
     with left, st.container(key="main_chart"):
@@ -70,7 +70,7 @@ def render():
                 "That's why the hour of the day is the single most important thing the model looks at.",
                 unsafe_allow_html=True)
 
-    # ---------------------------------------------------------------- weather and calendar
+    # weather and calendar
     ui.section("What the weather does", "Rain, snow and holidays compared with ordinary hours.")
     cells = [
         (f"−{f['rain_drop_pct']:.0f}%", "when it rains",
@@ -110,7 +110,7 @@ def render():
                 f'{ui.hour_stamp(r["hour"])}, {r["temp"]:.0f} °C and dry. Across the training period, '
                 f'{f["total_rentals"]:,} rentals in all.</span></div>', unsafe_allow_html=True)
 
-    # ---------------------------------------------------------------- the year
+    # the year
     ui.section("The whole year at a glance", "Each square is one hour of the day in one month")
     left, right = st.columns([1.75, 1], gap="medium")
     with left:
@@ -128,13 +128,13 @@ def render():
                 "never seen autumn, and it shows: it forecasts too low for those months.")
             st.page_link(PAGES["report"], label="See the details on the results page", icon=":material/arrow_forward:")
 
-    # ---------------------------------------------------------------- live examples
+    # live examples
     ui.section("Four hours, forecast live",
                "These numbers come straight from the model each time the page loads.")
     _examples(model)
     st.page_link(PAGES["predictor"], label="Open the forecaster to change any of them", icon=":material/arrow_forward:")
 
-    # ---------------------------------------------------------------- pipeline
+    # pipeline
     ui.section("How a forecast is made", "All six steps are one saved scikit-learn object. The app hands it "
                "your raw inputs and gets bikes per hour back.")
     ui.pipeline_flow("gradient-boosted trees")

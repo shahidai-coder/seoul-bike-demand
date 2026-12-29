@@ -1,4 +1,4 @@
-"""Small HTML building blocks and CSS injection."""
+"""HTML snippets and CSS used on every page."""
 from __future__ import annotations
 
 import html
@@ -16,7 +16,7 @@ def html_block(s: str):
 
 
 THEMES = {
-    # Ink neutrals that stay grey; the one colour is the Ddareungi green, used rarely.
+    # greys, plus one green
     "dark": {
         "paper": "#121315", "card": "#17181B", "tint": "#1F2124", "raised-hover": "#26282C",
         "line": "rgba(236,237,239,.08)", "line-2": "rgba(236,237,239,.16)",
@@ -39,7 +39,7 @@ THEMES = {
 FONT_VARS = ('--body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; '
              '--mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;')
 
-# Streamlit's own widgets follow config.toml, which is dark. In light mode these rules repaint them.
+# config.toml is dark, so light mode has to repaint Streamlit's own widgets
 LIGHT_WIDGETS = """
 .stApp, .stApp p, .stApp li, .stApp label, .stApp span { color: inherit; }
 .stApp { color: var(--ink) !important; background-color: var(--paper) !important; }
@@ -99,8 +99,7 @@ def theme_toggle():
     def flip():
         st.session_state["ui_theme"] = "light" if dark else "dark"
 
-    # Sits in the page (right-aligned above the content), not in the top bar: on Streamlit Cloud the
-    # top-right corner belongs to Streamlit's own toolbar (Share, menu…).
+    # placed in the page because Streamlit Cloud covers the top-right corner with its toolbar
     with st.container(key="theme_toggle", horizontal=True, horizontal_alignment="right"):
         st.button("Light" if dark else "Dark", icon=":material/light_mode:" if dark else ":material/dark_mode:",
                   on_click=flip)
@@ -128,12 +127,12 @@ def section(title: str, sub: str = "", num: str = ""):
 
 
 def hour_stamp(hour: int, on: bool = False) -> str:
-    """The signature: an hour set like a transit board, e.g. 08:00."""
+    """Hour label like 08:00."""
     return f'<span class="hr{" on" if on else ""}">{int(hour):02d}:00</span>'
 
 
 def hero(title: str, text: str, ctas: list[tuple[str, object, str]], preview_html: str):
-    """Text on the left, a live forecast on the right. Buttons are st.page_link, so they switch pages without a reload."""
+    """Text left, live forecast right. Uses st.page_link so changing page does not reload."""
     with st.container(key="hero"):
         left, right = st.columns([1, 1], gap="large", vertical_alignment="center")
         with left:
@@ -147,7 +146,7 @@ def hero(title: str, text: str, ctas: list[tuple[str, object, str]], preview_htm
 
 
 def forecast_preview(when: str, cond: str, hour: int, pred: int, day: list[int]) -> str:
-    """A small live readout for the hero: the number and the 24 hours around it."""
+    """Forecast number with the 24 hours around it."""
     top = max(max(day), 1)
     bars = "".join(f'<i class="{"on" if h == hour else ""}" style="height:{max(v / top * 100, 2):.1f}%"></i>'
                    for h, v in enumerate(day))
@@ -160,13 +159,13 @@ def forecast_preview(when: str, cond: str, hour: int, pred: int, day: list[int])
 
 
 def kpis(items: list[tuple[str, str]]):
-    """(figure, caption); the first figure carries the accent."""
+    """Takes (figure, caption) pairs and highlights the first one."""
     cells = "".join(f'<div class="kpi{" hl" if i == 0 else ""}"><div class="n">{n}</div><div class="t">{_e(t)}</div></div>'
                     for i, (n, t) in enumerate(items))
     html_block(f'<div class="kpis">{cells}</div>')
 
 
-# kept for compatibility with older pages
+# older pages still use this
 def figures(items: list[tuple[str, str]]):
     kpis(items)
 
@@ -216,7 +215,7 @@ def limits(items: list[tuple[str, str]]):
 
 
 def table(df, highlight_first: bool = False):
-    """A themed HTML table (st.dataframe draws on a canvas that CSS can't recolour)."""
+    """HTML table, because CSS can't restyle st.dataframe."""
     def cell(v):
         if isinstance(v, float):
             return f"{v:,.2f}".rstrip("0").rstrip(".") if abs(v) < 10 else f"{v:,.0f}"

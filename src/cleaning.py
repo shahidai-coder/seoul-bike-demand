@@ -1,8 +1,6 @@
-"""Phase 2 - stateless, row-level cleaning.
+"""Load and clean the CSV.
 
-Nothing here learns a statistic from the data (no means, no scalers, no
-encoders), so it is safe to run on the full dataset BEFORE the train/test
-split. Everything that *is* learned lives inside the sklearn Pipeline.
+Nothing is fitted here, so it is safe to run before the train/test split.
 """
 from __future__ import annotations
 
@@ -12,42 +10,33 @@ from src.config import RAW_CSV, RENAME_MAP, TARGET, RAW_FEATURES
 
 
 def load_raw(path=RAW_CSV) -> pd.DataFrame:
-    """Read the original UCI CSV.
+    """Read the raw UCI file.
 
-    Trap 1: `ucimlrepo` metadata marks "Functioning Day" as the target. It is
-    not - it is an operational flag. We therefore read the raw CSV ourselves
-    and set the target (`Rented Bike Count`) explicitly.
-
-    Trap 2: the header contains a Latin-1 degree sign (byte 0xB0) in
-    "Temperature(°C)", which is invalid UTF-8 and makes the default
-    read_csv crash. Latin-1 maps every byte to a character, so it always
-    decodes, and 0xB0 becomes the correct '°'.
+    The header has a degree sign saved as latin-1, so the default utf-8 fails.
+    We don't use ucimlrepo because it lists "Functioning Day" as the target.
     """
     return pd.read_csv(path, encoding="latin-1")
 
 
 def clean(df: pd.DataFrame, verbose: bool = False) -> pd.DataFrame:
-    """Return a chronologically sorted frame of RAW features + target."""
+    """Cleaned rows in time order, raw features plus target."""
     df = df.rename(columns=RENAME_MAP)
     missing = set(RENAME_MAP.values()) - set(df.columns)
     if missing:
         raise ValueError(f"Unexpected CSV header, missing columns: {missing}")
 
-    # Trap 3: dates are day-first ("01/12/2017" = 1 Dec 2017). An explicit
-    # format makes a wrong guess impossible - pandas would raise instead.
+    # dates are day first: 01/12/2017 is 1 December
     df["date"] = pd.to_datetime(df["date"], format="%d/%m/%Y")
 
-    # Trap 4: on non-functioning days the system was down and rentals are 0
-    # by definition. Those rows describe outages, not demand, so we drop them
-    # (and the column, which is then constant "Yes").
+    # rentals are always 0 when the system was closed, so drop those hours
     n_off = int((df["functioning_day"] == "No").sum())
     off_zero = bool((df.loc[df["functioning_day"] == "No", TARGET] == 0).all())
     df = df[df["functioning_day"] == "Yes"].drop(columns=["functioning_day"])
 
-    # `seasons` is a deterministic function of month (Trap 7) -> drop it.
+    # season follows from the month
     df = df.drop(columns=["seasons"])
 
-    # Sort by timestamp: required for the chronological split (Trap 5).
+    # the split needs time order
     df = df.sort_values(["date", "hour"], kind="mergesort").reset_index(drop=True)
 
     if verbose:

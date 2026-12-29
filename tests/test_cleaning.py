@@ -1,4 +1,4 @@
-"""Checks for the row-level cleaning step in src/cleaning.py."""
+"""Tests for src/cleaning.py."""
 import sys
 from pathlib import Path
 

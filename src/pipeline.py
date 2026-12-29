@@ -1,13 +1,7 @@
-"""Phase 4 - the single sklearn object that goes from RAW inputs to bikes/hour.
+"""The sklearn pipeline: raw inputs in, bikes per hour out.
 
-LEAKAGE NOTE (the core answer to "where is the scaler fitted?"):
-Every statistic that is *learned* - the imputers' medians/modes, the
-StandardScaler's means and stds, the OneHotEncoder's category lists, and the
-model itself - lives inside this Pipeline. RandomizedSearchCV clones the
-whole pipeline and calls .fit() on each TimeSeriesSplit TRAINING fold only,
-so the validation fold never influences those statistics. After the search,
-the best pipeline is refit once on the full training set; the test set is
-only ever passed to .predict().
+The imputers, scaler and encoder are inside the pipeline, so each CV fold fits
+them on its own training part and nothing leaks from the validation part.
 """
 from __future__ import annotations
 
@@ -23,20 +17,15 @@ from src.features import add_time_features
 
 
 def build_preprocessor() -> ColumnTransformer:
-    # Imputers: the training data has ZERO missing values, so during training
-    # they change nothing. They are purely defensive - if the web app (or a
-    # future data file) ever sends a NaN, the pipeline fills it with a training
-    # median/mode instead of crashing.
+    # there are no missing values in the data, this is only for bad input from the app
     numeric = Pipeline([
         ("impute", SimpleImputer(strategy="median")),
-        # Scaling matters for Ridge (penalty is scale-dependent); trees ignore it.
+        # Ridge needs scaling, the tree models do not care
         ("scale", StandardScaler()),
     ])
     categorical = Pipeline([
         ("impute", SimpleImputer(strategy="most_frequent")),
-        # handle_unknown="ignore": an unseen category becomes all-zeros instead
-        # of raising. All 24 hours, 7 weekdays and both holiday values occur in
-        # training, so in practice this is also defensive.
+        # unknown category -> zeros instead of an error
         ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
     ])
     return ColumnTransformer([
@@ -46,15 +35,13 @@ def build_preprocessor() -> ColumnTransformer:
 
 
 def build_pipeline(model) -> TransformedTargetRegressor:
-    """Raw DataFrame -> predicted bikes/hour.
+    """Wrap a model with the feature and preprocessing steps.
 
-    The target is modelled as log1p(count) because it is right-skewed and its
-    spread grows with its level (EDA). TransformedTargetRegressor applies
-    expm1 to predictions automatically, so .predict() returns bikes, and every
-    metric computed on its output is in ORIGINAL bike units.
+    The target is skewed, so it is trained on log1p. Predictions are converted
+    back, which means all scores are in bikes.
     """
     regressor = Pipeline([
-        # validate=False keeps the DataFrame (column names) flowing through.
+        # validate=False keeps it a DataFrame
         ("features", FunctionTransformer(add_time_features, validate=False)),
         ("prep", build_preprocessor()),
         ("model", model),
@@ -66,11 +53,9 @@ def build_pipeline(model) -> TransformedTargetRegressor:
 
 
 class HourMeanBaseline(BaseEstimator, RegressorMixin):
-    """Naive seasonal baseline: predict the TRAINING mean for that hour of day.
+    """Predicts the average training demand for that hour.
 
-    Written as an sklearn estimator so it is cross-validated and tested in
-    exactly the same way as the real models. It is the bar to beat: a model
-    that cannot beat "same as the average for this hour" adds nothing.
+    It has fit/predict like any sklearn model, so it goes through the same CV.
     """
 
     def fit(self, X, y):

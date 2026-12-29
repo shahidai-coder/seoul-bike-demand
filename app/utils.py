@@ -1,12 +1,8 @@
-"""Loading, input building, validation, presets and prediction helpers.
+"""Input building, checks and prediction for the app.
 
-The app NEVER re-implements preprocessing. It builds a DataFrame with exactly
-the RAW training columns (src.config.RAW_FEATURES) and hands it to the saved
-pipeline, which does feature extraction, imputation, scaling, encoding and
-the log-inverse itself.
-
-Pure functions live here (importable by pytest without a Streamlit runtime);
-the cached wrappers at the bottom are what the pages call.
+The saved pipeline does all the preprocessing, so this only builds a DataFrame
+with the raw training columns. The cached functions are at the bottom; the rest
+runs without Streamlit, which makes it testable.
 """
 from __future__ import annotations
 
@@ -31,8 +27,7 @@ LABELS = {
     "rainfall": ("Rainfall", "mm"), "snowfall": ("Snowfall", "cm"),
 }
 
-# Presets: realistic, internally consistent values inside the training ranges.
-# Dew point is derived from temperature + humidity (Magnus) so it stays physical.
+# example inputs, all inside the training ranges (dew point is calculated)
 PRESETS = {
     "Sunny summer evening": dict(date=dt.date(2018, 6, 15), hour=18, temperature=27.0, humidity=50,
         wind_speed=2.0, visibility=2000, solar_radiation=0.8, rainfall=0.0, snowfall=0.0, holiday=False),
@@ -45,7 +40,7 @@ PRESETS = {
 }
 
 
-# ------------------------------------------------------------------ pure helpers
+# pure helpers
 def missing_files():
     return [p for p in REQUIRED_FILES if not p.exists()]
 
@@ -59,8 +54,7 @@ def load_meta() -> dict:
 
 
 def dew_point(temp_c: float, humidity: float) -> float:
-    """Magnus approximation. Used only to fill a physically consistent INPUT
-    value for the user - it is not a model feature transformation."""
+    """Dew point from temperature and humidity (Magnus formula)."""
     rh = max(float(humidity), 1.0)
     a, b = 17.62, 243.12
     g = math.log(rh / 100) + a * temp_c / (b + temp_c)
@@ -68,7 +62,7 @@ def dew_point(temp_c: float, humidity: float) -> float:
 
 
 def build_frame(inputs: dict | list[dict]) -> pd.DataFrame:
-    """Dict(s) of user inputs -> DataFrame with the exact RAW training columns."""
+    """User inputs to a DataFrame with the training columns."""
     rows = inputs if isinstance(inputs, list) else [inputs]
     recs = []
     for r in rows:
@@ -81,7 +75,7 @@ def build_frame(inputs: dict | list[dict]) -> pd.DataFrame:
 
 
 def complete(inputs: dict) -> dict:
-    """Fill dew point from temp+humidity when not given."""
+    """Add dew point if it is missing."""
     out = dict(inputs)
     if out.get("dew_point_temperature") is None:
         out["dew_point_temperature"] = dew_point(out["temperature"], out["humidity"])
@@ -89,21 +83,20 @@ def complete(inputs: dict) -> dict:
 
 
 def predict(model, inputs: dict | list[dict]) -> np.ndarray:
-    """Clip at 0 and round to whole bikes."""
+    """No negative counts, whole bikes only."""
     rows = inputs if isinstance(inputs, list) else [inputs]
     p = model.predict(build_frame([complete(r) for r in rows]))
     return np.clip(np.round(p), 0, None).astype(int)
 
 
 def predict_day(model, inputs: dict) -> np.ndarray:
-    """Same date + weather, all 24 hours, one batched call (fast)."""
+    """Forecast all 24 hours for the same date and weather."""
     return predict(model, [{**inputs, "hour": h} for h in range(24)])
 
 
 def sweep(model, inputs: dict, feature: str, stats: dict, n: int = 40):
-    """Vary one feature across its TRAINING range, others fixed (PDP-style).
-    If temperature or humidity is swept, dew point is re-derived so the
-    combination stays physical (unless dew point itself is swept)."""
+    """Change one feature over its training range and keep the rest fixed.
+    Dew point is recalculated when temperature or humidity changes."""
     lo, hi = stats[feature]["min"], stats[feature]["max"]
     grid = np.arange(24) if feature == "hour" else np.linspace(lo, hi, n)
     rows = []
@@ -144,7 +137,7 @@ def typical_for(meta: dict, date, hour: int) -> float:
     return float(meta["typical_by_hour"][key][int(hour)])
 
 
-# ------------------------------------------------------------------ cached wrappers
+# cached wrappers
 @st.cache_resource(show_spinner=False)
 def get_model():
     return load_model()
@@ -167,8 +160,7 @@ def get_csv(name: str, **kw) -> pd.DataFrame:
 
 @st.cache_data(show_spinner=False)
 def get_overview_facts() -> dict:
-    """Descriptive facts from the TRAINING period only (same data the heatmap uses).
-    Reading and summarising the data here is exploration, not model preprocessing."""
+    """Summary numbers from the training period."""
     from src.cleaning import load_clean
     from src.config import TARGET
     from src.train import chronological_split

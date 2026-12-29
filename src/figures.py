@@ -1,7 +1,6 @@
-"""Static figures for the README, drawn in the app's style: graphite surfaces, one green accent.
+"""README figures, in the same colours as the app.
 
-Run on its own to redraw them from the saved results (no retraining):  python -m src.figures
-`src/evaluate.py` calls `save_all` at the end of every evaluation.
+Redraw from the saved results without training:  python -m src.figures
 """
 from __future__ import annotations
 
@@ -20,7 +19,7 @@ from src.config import RESULTS_DIR  # noqa: E402
 FIGURES_DIR = RESULTS_DIR / "figures"
 FONTS = Path(__file__).resolve().parent / "fonts"
 
-# The app's dark palette (app/components.py)
+# same colours as app/components.py
 PAPER, CARD, GRID, RULE = "#121315", "#17181B", "#232428", "#2C2E32"
 INK, INK_SOFT, MUTED = "#ECEDEF", "#A6A9B0", "#868A92"
 ACCENT, NEUTRAL, NEUTRAL_SOFT = "#3FBF7F", "#6B6F77", "#3A3D42"
@@ -63,12 +62,12 @@ def _mono_ticks(ax, mono, axis="both"):
 
 
 def save_all(out: pd.DataFrame, comp: pd.DataFrame, imp: pd.DataFrame, best_name: str, test_mae: float):
-    """out: datetime, actual, predicted. comp: model_comparison. imp: permutation importance."""
+    """Draw and save all the README figures."""
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     mono = _style()
     label = LABELS.get(best_name, best_name)
 
-    # 1. the test period, hour by hour
+    # test period by hour
     full = out.set_index("datetime")[["actual", "predicted"]]
     full = full.reindex(pd.date_range(full.index.min(), full.index.max(), freq="h"))
     fig, ax = plt.subplots(figsize=(12, 3.6))
@@ -83,7 +82,7 @@ def save_all(out: pd.DataFrame, comp: pd.DataFrame, imp: pd.DataFrame, best_name
     fig.savefig(FIGURES_DIR / "test_actual_vs_pred.png", dpi=150)
     plt.close(fig)
 
-    # 2. forecast against what happened
+    # predicted vs actual
     fig, ax = plt.subplots(figsize=(5.2, 5.2))
     lim = [0, float(max(out.actual.max(), out.predicted.max())) * 1.03]
     ax.plot(lim, lim, ls=(0, (3, 3)), lw=1, color=NEUTRAL)
@@ -100,7 +99,7 @@ def save_all(out: pd.DataFrame, comp: pd.DataFrame, imp: pd.DataFrame, best_name
     fig.savefig(FIGURES_DIR / "pred_vs_actual.png", dpi=150)
     plt.close(fig)
 
-    # 3. model comparison: the chosen model in green, tuned models grey, baselines darker
+    # model comparison
     c = comp.sort_values("cv_mae_mean", ascending=False)
     colors = [ACCENT if s else (NEUTRAL if k == "tuned" else NEUTRAL_SOFT) for s, k in zip(c.selected, c.kind)]
     fig, ax = plt.subplots(figsize=(7.5, 3.6))
@@ -116,7 +115,7 @@ def save_all(out: pd.DataFrame, comp: pd.DataFrame, imp: pd.DataFrame, best_name
     fig.savefig(FIGURES_DIR / "model_comparison.png", dpi=150)
     plt.close(fig)
 
-    # 4. permutation importance: the top input in green
+    # permutation importance
     i2 = imp.sort_values("importance_mean")
     top = i2.importance_mean.max()
     fig, ax = plt.subplots(figsize=(7.5, 3.8))

@@ -22,7 +22,7 @@ def _scenario(tag: str, stats: dict):
     ss = st.session_state
     inp = {k: ss[f"{tag}_{k}"] for k in
            ["date", "hour", "temperature", "humidity", "rainfall", "solar_radiation", "holiday"]}
-    # Inputs not shown are fixed at their training medians; dew point is worked out.
+    # everything not shown stays at its training median
     for k in ["wind_speed", "visibility", "snowfall"]:
         inp[k] = stats[k]["median"]
     inp["dew_point_temperature"] = None
